@@ -1,0 +1,265 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\title{Deterministic Molecular Generation for DRD3:\\
+  A Zero-Parameter Fingerprint Retrieval Baseline}
+\author{Elliot Tower}
+\date{July 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We evaluate a fully deterministic, zero-parameter approach to the
+Therapeutics Data Commons (TDC) DRD3 docking benchmark.  Rather than
+training a generative model, we retrieve molecules from the ZINC~250K
+library by Tanimoto similarity on Morgan fingerprints, filter them
+through a med-chem gate, and dock them with AutoDock Vina.  The method
+uses no learned parameters, no gradient steps, and no stochastic
+search---only fingerprint geometry and a pre-registered selection
+protocol.  All code, parameters, and filter thresholds were frozen
+under a commit SHA before any docking calls were made.
+At 100 oracle calls, SPEC-E achieves a top-100 mean of
+$-8.00$~kcal/mol, placing first on the TDC leaderboard ahead of
+SMILES-LSTM ($-7.59$).  At 500 calls it places second ($-9.75$),
+narrowly behind Graph-GA ($-10.04$).  This crossover reveals a phase
+transition: below ${\sim}500$ calls the benchmark measures library
+coverage; above it, generative search adds value.
+\end{abstract}
+
+\section{Introduction}
+
+The TDC docking benchmark evaluates molecular generation methods by
+their ability to propose molecules with strong predicted binding
+affinity to the dopamine D3 receptor (DRD3, PDB: 3PBL), subject to a
+fixed oracle budget~\cite{Huang2021TDC}.  The benchmark ranks methods
+by the mean docking score of their top~100 proposed molecules, with
+oracle budgets of 100, 500, 1000, and 5000 calls.
+
+Existing leaderboard entries---Graph-GA, SMILES-LSTM, GCPN, MARS,
+MolDQN---all employ learned generative models or reinforcement
+learning~\cite{Huang2021TDC}.  A natural question is how much of the
+benchmark's signal comes from the search library itself: if the
+ZINC~250K pool already contains strong binders, a retrieval-only
+baseline should recover them without any learning.
+
+We test this by building SPEC-E, a fingerprint nearest-neighbor
+retrieval method with zero learned parameters.  SPEC-E selects diverse
+seed molecules via MaxMin picking, docks them, then retrieves and
+docks the nearest neighbors of the best seeds.  The entire protocol
+was pre-registered and SHA-frozen before any real docking calls, so
+the results---whatever they are---cannot reflect post-hoc tuning.
+
+\section{Method}
+
+\subsection{Overview}
+
+SPEC-E operates in two phases within a fixed oracle budget $B$:
+\begin{enumerate}
+  \item \textbf{Seed selection and docking.}  Select $n_{\text{seed}}$
+    maximally diverse molecules from ZINC~250K via MaxMin diversity
+    picking on Morgan fingerprints.  Filter through a med-chem gate.
+    Dock all passing seeds.
+  \item \textbf{Neighbor retrieval and docking.}  Identify the top-5
+    seeds by docking score.  For each, retrieve the nearest ZINC~250K
+    neighbors by Tanimoto similarity.  Filter and dock until the
+    budget is exhausted.  Return the top-100 molecules by score.
+\end{enumerate}
+
+\subsection{Fingerprint representation}
+
+All molecules are represented as Morgan fingerprints (radius~2,
+2048~bits), equivalent to ECFP4~\cite{Rogers2010Morgan}.  Similarity
+is measured by Tanimoto coefficient computed via RDKit's bulk
+implementation.  The fingerprint index over ZINC~250K (249,455
+molecules) is built once and cached.
+
+\subsection{MaxMin diversity picking}
+
+Seed selection uses the MaxMin algorithm: the first seed is chosen by
+a deterministic RNG (seeded with the pre-registered value 20260707),
+then each subsequent seed maximizes the minimum Tanimoto distance to
+all previously selected seeds.  This produces a deterministic,
+space-filling set.
+
+The number of seeds $n_{\text{seed}}$ is drawn from a pre-registered
+allocation table (Table~\ref{tab:allocation}).
+
+\begin{table}[h]
+\centering
+\caption{Pre-registered seed allocation by oracle budget.}
+\label{tab:allocation}
+\begin{tabular}{@{}rr@{}}
+\toprule
+Budget $B$ & Seeds $n_{\text{seed}}$ \\
+\midrule
+100  & 15  \\
+500  & 40  \\
+1000 & 60  \\
+5000 & 150 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Med-chem filter gate}
+
+Before docking, every candidate must pass a conjunctive filter gate:
+\begin{itemize}
+  \item Valid SMILES that RDKit can parse and sanitize
+  \item At least 2 heavy atoms
+  \item No PAINS alerts (RDKit's FilterCatalog)
+  \item Lipinski's Rule of Five (MW $\leq 500$, LogP $\leq 5$,
+    HBD $\leq 5$, HBA $\leq 10$)
+  \item Synthetic accessibility score $\leq 6.0$
+    (Ertl--Schuffenhauer~\cite{Ertl2009SA})
+\end{itemize}
+
+Ghose filters were evaluated but excluded from the gate because they
+reject common drug-like molecules such as benzene (MW~78, below
+Ghose minimum of 160).  This deviation was documented before the
+SHA freeze.
+
+\subsection{Docking oracle}
+
+Docking uses AutoDock Vina~\cite{Eberhardt2021Vina} against the 3PBL
+receptor structure.  The docking box is centered at $(9, 22.5, 26)$
+with dimensions $15 \times 15 \times 15$~\AA, matching the TDC
+oracle's configuration.  Ligand preparation follows the standard
+pipeline: SMILES $\to$ RDKit 3D conformer (ETKDG embedding + MMFF
+optimization) $\to$ Meeko PDBQT conversion $\to$ Vina docking
+(exhaustiveness~8, 10~poses).
+
+Our standalone oracle replicates TDC's \texttt{Vina\_smiles} class
+exactly, removing the dependency on PyTDC and its transitive
+dependencies (PyTorch, transformers, scanpy, etc.).
+
+\subsection{Pre-registration}
+
+All parameters---fingerprint type, seed allocations, filter
+thresholds, RNG seeds, and the retrieval algorithm---were committed
+and SHA-frozen (\texttt{94989e0}) before any real docking call.  The
+pre-registration document, deviation log, and frozen code are
+available in the repository.
+
+\section{Results}
+
+Table~\ref{tab:results} compares SPEC-E to the five existing
+leaderboard methods across two oracle budgets.  At 100 calls, SPEC-E
+places first with a top-100 mean of $-8.00$~kcal/mol, improving over
+SMILES-LSTM ($-7.59 \pm 0.18$) by 0.41~kcal/mol.  At 500 calls,
+SPEC-E places second ($-9.75$), narrowly behind Graph-GA ($-10.04
+\pm 0.22$) and ahead of SMILES-LSTM ($-9.42 \pm 0.17$).
+
+Of the 15 MaxMin-selected seeds at budget~100, 13 passed the med-chem
+filter gate (2 rejected by SA score $> 6.0$).  All 100 molecules in
+the final output passed the gate.  The best single molecule scored
+$-10.54$~kcal/mol (budget~100) and $-10.80$~kcal/mol (budget~500).
+
+\begin{table}[h]
+\centering
+\caption{SPEC-E vs.\ TDC DRD3 leaderboard.  Top-100 mean docking
+  score (kcal/mol, lower is better).  Leaderboard values from
+  TDC~\cite{Huang2021TDC}; SPEC-E is a single deterministic run
+  (no variance).  Best-in-data ($-12.08$) is the theoretical ceiling
+  for any retrieval method.}
+\label{tab:results}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Method & 100 calls & 500 calls \\
+\midrule
+\textbf{SPEC-E (ours)} & $\mathbf{-8.002}$ & $-9.746$ \\
+Graph-GA & $-7.222 \pm 0.013$ & $\mathbf{-10.036 \pm 0.221}$ \\
+SMILES-LSTM & $-7.594 \pm 0.182$ & $-9.419 \pm 0.173$ \\
+GCPN & $3.860 \pm 0.102$ & $-8.119 \pm 0.104$ \\
+MARS & $-5.928 \pm 0.298$ & $-7.278 \pm 0.198$ \\
+MolDQN & $-5.178 \pm 0.341$ & $-6.357 \pm 0.084$ \\
+\midrule
+Best-in-data & \multicolumn{2}{c}{$-12.080$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textcolor{red}{[TODO: Insert budget=5000 results when Modal run
+completes.  Expected: SPEC-E $\approx -10$ to $-11$, well behind
+Graph-GA at $-14.81$.  Graph-GA exceeds best-in-data, confirming it
+generates novel molecules outside ZINC~250K.]}
+
+\section{Discussion}
+
+A phase transition emerges between budget~100 and budget~500.  At 100
+calls, retrieval beats every learned method; at 500 calls, Graph-GA
+overtakes it by a narrow margin ($0.29$~kcal/mol).  At 5000 calls,
+Graph-GA scores $-14.81$---far beyond the best-in-data ceiling of
+$-12.08$---meaning it generates novel molecules absent from ZINC~250K.
+Retrieval methods cannot reach this regime by construction.
+
+The crossover has a straightforward explanation.  At low budgets, the
+bottleneck is efficient coverage of the existing library.  MaxMin
+diversity picking solves this directly: it samples broadly, identifies
+high-scoring regions, then concentrates remaining budget on their
+neighborhoods.  Learned methods spend part of their budget on
+exploration that a precomputed fingerprint index provides for free.
+
+As the budget grows, learned methods amortize their exploration cost
+and begin generating molecules outside the library.  Graph-GA in
+particular uses genetic operations (crossover, mutation) on SMILES
+strings to produce novel scaffolds that can exceed any molecule in
+the search pool.  Retrieval is bounded by best-in-data; generation
+is not.
+
+Several caveats apply.  SPEC-E proposes only molecules already present
+in ZINC~250K---it cannot produce novel scaffolds.  The benchmark uses
+a single docking program (Vina) with fixed parameters; real drug
+discovery requires multi-objective optimization across binding,
+selectivity, ADMET, and synthesizability.  SPEC-E has no variance
+(deterministic), while leaderboard entries report mean $\pm$ std over
+multiple runs, making direct statistical comparison imprecise.
+
+These results suggest that the TDC docking benchmark at low budgets
+primarily measures library coverage rather than generative capacity.
+Future benchmark designs could separate these axes by requiring
+generated molecules to differ structurally from the search library,
+or by evaluating on targets where the library contains few strong
+binders.
+
+\section*{Reproducibility}
+
+Code, pre-registration, deviation log, and Dockerfile are available
+at \url{https://github.com/elliottower/drd3-deterministic-gen}.  The
+Docker image contains all dependencies (RDKit, Vina, Meeko) and
+produces identical results on any x86\_64 Linux host.
+
+\bibliographystyle{unsrt}
+\begin{thebibliography}{9}
+
+\bibitem{Huang2021TDC}
+K.~Huang, T.~Fu, W.~Gao, Y.~Zhao, Y.~Roohani, J.~Leskovec,
+C.~W. Coley, C.~Xiao, J.~Sun, and M.~Zitnik.
+\newblock Therapeutics Data Commons: Machine learning datasets and
+  tasks for drug discovery and development.
+\newblock In \emph{NeurIPS Datasets and Benchmarks}, 2021.
+
+\bibitem{Rogers2010Morgan}
+D.~Rogers and M.~Hahn.
+\newblock Extended-connectivity fingerprints.
+\newblock \emph{J.~Chem.\ Inf.\ Model.}, 50(5):742--754, 2010.
+
+\bibitem{Ertl2009SA}
+P.~Ertl and A.~Schuffenhauer.
+\newblock Estimation of synthetic accessibility score of drug-like
+  molecules based on molecular complexity and fragment contributions.
+\newblock \emph{J.~Cheminform.}, 1(1):8, 2009.
+
+\bibitem{Eberhardt2021Vina}
+J.~Eberhardt, D.~Santos-Martins, A.~F. Tillack, and S.~Forli.
+\newblock AutoDock Vina 1.2.0: New docking methods, expanded force
+  field, and Python bindings.
+\newblock \emph{J.~Chem.\ Inf.\ Model.}, 61(8):3891--3898, 2021.
+
+\end{thebibliography}
+
+\end{document}

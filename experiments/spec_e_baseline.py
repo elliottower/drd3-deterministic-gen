@@ -146,7 +146,7 @@ def main():
     parser.add_argument("--synthetic", action="store_true",
                         help="Use synthetic scores (no Vina) for pipeline testing")
     parser.add_argument("--index-path", type=str, default="data/zinc_fp_index.pkl")
-    parser.add_argument("--pyscreener-path", type=str, default=None)
+    parser.add_argument("--receptor", type=str, default="data/3pbl.pdbqt")
     args = parser.parse_args()
 
     if os.path.exists(args.index_path):
@@ -154,11 +154,9 @@ def main():
         zinc_smiles, zinc_fps = load_index(args.index_path)
     else:
         print("Building fingerprint index (first run)...")
-        from tdc.benchmark_group import docking_group
-        group = docking_group(path="data/")
-        benchmark = group.get("DRD3", num_max_call=args.budget)
-        data = benchmark["data"]
-        smiles_list = data["smiles"].tolist()
+        from oracle.download_data import download_zinc250k, load_zinc_smiles
+        csv_path = download_zinc250k()
+        smiles_list = load_zinc_smiles(csv_path)
         zinc_smiles, zinc_fps = build_fp_index(smiles_list)
         os.makedirs(os.path.dirname(args.index_path), exist_ok=True)
         save_index(zinc_smiles, zinc_fps, args.index_path)
@@ -174,17 +172,15 @@ def main():
             return synthetic_scores[smiles]
     else:
         print("=== REAL MODE (Vina docking) ===")
-        from tdc.benchmark_group import docking_group
-        pyscreener_path = args.pyscreener_path
-        if pyscreener_path is None:
-            raise ValueError("--pyscreener-path required for real docking")
-        group = docking_group(
-            path="data/",
-            file_format="oracle",
-            pyscreener_path=pyscreener_path,
-        )
-        benchmark = group.get("DRD3", num_max_call=args.budget)
-        oracle_fn = benchmark["oracle"]
+        from oracle.download_data import download_receptor
+        from oracle.vina_oracle import VinaOracle
+        receptor_path = args.receptor
+        if not os.path.exists(receptor_path):
+            receptor_path = download_receptor()
+        oracle = VinaOracle(receptor_path)
+
+        def oracle_fn(smiles: str) -> float:
+            return oracle(smiles)
 
     results_dir = f"results/drd3_{args.budget}"
     run_spec_e(args.budget, args.seed, oracle_fn, zinc_smiles, zinc_fps, results_dir)

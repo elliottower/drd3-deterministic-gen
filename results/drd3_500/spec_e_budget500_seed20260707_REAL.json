@@ -1,0 +1,15 @@
+{
+  "summary": {
+    "spec": "E",
+    "budget": 500,
+    "seed": 20260707,
+    "total_docked": 500,
+    "top100_mean": -9.745650000000001,
+    "top10_mean": -10.562100000000003,
+    "top1": -10.797,
+    "n_pass_filter": 100,
+    "timestamp": "2026-07-08 03:47:07",
+    "platform": "modal",
+    "note": "Real Vina docking via Modal. Pre-registered freeze SHA: 94989e0"
+  }
+}
