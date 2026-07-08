@@ -110,7 +110,7 @@ selection. See `results/method_comparison.json` for synthetic results.
 Both SPEC-E and SPEC-E+ will be run on all 9 targets at budget=100
 with seeds 20260707, 20260708, 20260709 (3 replicates).
 
-**Freeze SHA:** `[TO BE RECORDED AFTER COMMIT]`
+**Freeze SHA:** `bacc0ff`
 
 ### Honest Nulls We Will Report
 
