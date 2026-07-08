@@ -3,6 +3,7 @@
 **Author:** Elliot Tower
 **Date:** 2026-07-07
 **Target:** TDC Docking Molecule Generation Benchmark, DRD3
+**Freeze SHA:** `94989e0` — scorer, filters, SPEC-E baseline, and all tests frozen before any real docking
 
 ## Frozen Parameters
 
