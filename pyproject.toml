@@ -1,0 +1,18 @@
+[project]
+name = "drd3-deterministic-gen"
+version = "0.1.0"
+description = "Deterministic molecule generation for DRD3 docking (TDC benchmark)"
+requires-python = ">=3.10"
+dependencies = [
+    "rdkit",
+    "numpy",
+    "pandas",
+    "scipy",
+    "tqdm",
+    "PyTDC",
+]
+
+[project.optional-dependencies]
+docking = [
+    "pyscreener",
+]
