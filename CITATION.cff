@@ -7,7 +7,7 @@ authors:
     orcid: "https://orcid.org/0000-0001-7004-8884"
 type: software
 license: MIT
-repository-code: https://github.com/elliottower/drd3-deterministic-gen
+repository-code: https://github.com/elliottower/generation-vs-retrieval-docking
 doi: "10.5281/zenodo.21281733"
 keywords:
   - molecular optimization

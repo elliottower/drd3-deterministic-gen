@@ -1,4 +1,4 @@
-# drd3-deterministic-gen
+# generation-vs-retrieval-docking
 
 Zero-parameter fingerprint retrieval baselines that match or beat learned molecular generators at low oracle budgets on docking benchmarks.
 

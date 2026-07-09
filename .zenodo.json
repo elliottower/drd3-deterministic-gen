@@ -22,7 +22,7 @@
   "doi": "10.5281/zenodo.21281733",
   "related_identifiers": [
     {
-      "identifier": "https://github.com/elliottower/drd3-deterministic-gen",
+      "identifier": "https://github.com/elliottower/generation-vs-retrieval-docking",
       "relation": "isSupplementTo",
       "scheme": "url"
     }
