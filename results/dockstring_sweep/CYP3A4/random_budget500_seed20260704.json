@@ -1,0 +1,12 @@
+{
+  "summary": {
+    "spec": "random",
+    "budget": 500,
+    "seed": 20260704,
+    "total_docked": 500,
+    "top100_mean": -10.970000000000002,
+    "top10_mean": -12.19,
+    "top1": -13.1,
+    "timestamp": "2026-07-08 21:00:43"
+  }
+}

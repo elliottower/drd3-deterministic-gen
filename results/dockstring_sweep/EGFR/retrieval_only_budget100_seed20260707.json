@@ -1,0 +1,24 @@
+{
+  "summary": {
+    "spec": "retrieval_only",
+    "budget": 100,
+    "seed": 20260707,
+    "total_docked": 9,
+    "top100_mean": -6.455555555555556,
+    "top10_mean": 0.0,
+    "top1": -8.7,
+    "n_pass_filter": 9,
+    "timestamp": "2026-07-08 17:11:26"
+  },
+  "top100": {
+    "ClC=1SC(S(=O)(=O)N2CCN(CC2)CC3=CC(OC)=CC=C3)=CC1": -8.7,
+    "S=C(NC=1C=CC(F)=CC1)N/N=C/C=2C=C(F)C(F)=CC2": -8.7,
+    "O1[C@H]2OCC[C@@H]3[C@H]2[C@@](O)(C[C@H]3O)C1": -6.9,
+    "O1N(=O)=C2C(=N1)C3=C(N=NC=C3)C=C2": -6.6,
+    "N1(C2(CCCCC2)C#C)CCCCC1": -6.5,
+    "O[C@@H](C(=O)C(O)C=O)[C@@H](O)C(O)O": -6.1,
+    "S(C1=NC=2N=C(S)NC2C(S)=N1)C": -5.2,
+    "S(SCC[N+](CCCCCC)(C)C)CC[N+](CCCCCC)(C)C": -4.9,
+    "O(CCOCCOC=C)CCOC=C": -4.5
+  }
+}

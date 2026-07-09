@@ -1,0 +1,25 @@
+{
+  "summary": {
+    "spec": "retrieval_only",
+    "budget": 100,
+    "seed": 20260709,
+    "total_docked": 10,
+    "top100_mean": -6.5200000000000005,
+    "top10_mean": -6.5200000000000005,
+    "top1": -8.1,
+    "n_pass_filter": 10,
+    "timestamp": "2026-07-08 17:16:28"
+  },
+  "top100": {
+    "ClC=1C(C(=O)N2CCN(CC2)CC)=CC(S(=O)(=O)NC=3C=CC(S(=O)(=O)C)=CC3)=CC1": -8.1,
+    "[C@@H]12[C@H]3[C@@](C#C)(O)C[C@@H]([C@@H]1CC(C2)=C4CCC(CC4)=O)C3": -7.9,
+    "FC1=C(/N=C(\\N=C(N)N)/N)C(F)=C(F)C(F)=C1F": -7.4,
+    "S1C(=C(C=2C1=CC=CC2)C#CC=3C=CSC3)C=4C=CSC4": -6.8,
+    "S1C=2N3C(N4C(=NN=C4S)C2C5=C1CCC5)=NN=C3S": -6.7,
+    "S(SC1CCCCC1)C2CCCCC2": -6.4,
+    "S1C(=C([N+](CC2=C(N=C(N=C2)C)N)=C1)C)C": -6.4,
+    "O1CCNCCOCCOCCOCCNCC1": -5.5,
+    "BrC=1C2=NNN=C2C(Br)=C(Br)C1Br": -5.4,
+    "S(C(C)(C)C)CSP(=S)(OCC)OCC": -4.6
+  }
+}

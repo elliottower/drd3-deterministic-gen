@@ -1,0 +1,313 @@
+% ============================================================================
+% Annotated bibliography for CBR molecular docking paper
+% Role annotations: where each cite goes and how to differentiate
+% ============================================================================
+
+% --- TIER 1: Core benchmarks & frameworks (cite in Introduction + Setup) ---
+
+@inproceedings{Gao2022PMO,
+  % ROLE: Prime ancestor. "trivial beats fancy" thesis we extend to docking.
+  % WHERE: Intro para 2, Related Work, AUC metric definition.
+  % DIFFERENTIATE: They show it on property objectives; we map it per-target on docking.
+  author    = {Wenhao Gao and Tianfan Fu and Jimeng Sun and Connor W. Coley},
+  title     = {Sample Efficiency Matters: A Benchmark for Practical Molecular Optimization},
+  booktitle = {NeurIPS},
+  year      = {2022},
+}
+
+@article{GarciaOrtegon2022Dockstring,
+  % ROLE: Primary dataset. 58 targets, ~260K precomputed Vina scores.
+  % WHERE: Setup, Results, everywhere.
+  author  = {Garc{\'i}a-Orteg{\'o}n, Miguel and Simm, Gregor N. C. and Tripp, Austin J.
+             and Hern{\'a}ndez-Lobato, Jos{\'e} Miguel and Bender, Andreas and Bacallado, Sergio},
+  title   = {{DOCKSTRING}: Easy Molecular Docking Yields Better Benchmarks for Ligand Design},
+  journal = {J. Chem. Inf. Model.},
+  volume  = {62},
+  number  = {15},
+  pages   = {3486--3502},
+  year    = {2022},
+}
+
+@inproceedings{Huang2021TDC,
+  % ROLE: Secondary benchmark. 9 live-docking targets for validation.
+  % WHERE: Setup, TDC results table.
+  author    = {Kexin Huang and Tianfan Fu and Wenhao Gao and Yue Zhao and
+               Yusuf Roohani and Jure Leskovec and Connor W. Coley and
+               Cao Xiao and Jimeng Sun and Marinka Zitnik},
+  title     = {Therapeutics Data Commons: Machine Learning Datasets and Tasks
+               for Drug Discovery and Development},
+  booktitle = {NeurIPS Datasets and Benchmarks},
+  year      = {2021},
+}
+
+% --- TIER 2: Concurrent work (cite in Related Work + Discussion) ---
+
+@inproceedings{Simonyan2026PMODock,
+  % ROLE: Closest concurrent work. Same benchmark-critique thesis for docking.
+  % WHERE: Related Work ("concurrent work"), Discussion positioning.
+  % DIFFERENTIATE: They benchmark 4 learned generators with NO retrieval baseline.
+  %   Our retrieval floor is the control they're missing.
+  %   Their axis = hyperparameter transfer; ours = budget-crossover × retrieval.
+  author    = {Simonyan, Karen and others},
+  title     = {{PMO-Dock}: Benchmarking Docking, Specificity and Generalization
+               in Molecular Optimization},
+  booktitle = {ICLR 2026 Workshop on Generative and Experimental Platforms
+               for Biomolecular Design (GEM)},
+  year      = {2026},
+  note      = {OpenReview: KTjveJQe96},
+}
+
+@article{Krueger2026SEISMO,
+  % ROLE: Most dangerous competitor. LLM agent, same low-budget regime.
+  % WHERE: Related Work, Discussion (positioning against LLM approaches).
+  % DIFFERENTIATE: SEISMO is zero-training but NOT zero-parameter (LLM internals).
+  %   Memorization confound (they flag it themselves). Our CBR is fully reproducible,
+  %   leakage-free, zero-parameter. We are the honest floor SEISMO should compare against.
+  author  = {Kr{\"u}ger, Fabian P. and Hunklinger, Andrea and Wolny, Adrian
+             and Adler, Tim J. and Tetko, Igor and Villalba, Santiago David},
+  title   = {{SEISMO}: Increasing Sample Efficiency in Molecular Optimization
+             with a Trajectory-Aware {LLM} Agent},
+  journal = {arXiv:2602.00663},
+  year    = {2026},
+}
+
+% --- TIER 3: CBR lineage (cite in Introduction + Related Work) ---
+
+@inproceedings{Das2022CBRSUBG,
+  % ROLE: Author's own prior work. CBR for knowledge graph reasoning.
+  % WHERE: Introduction (CBR-cycle framing), Related Work.
+  % DIFFERENTIATE: KG domain, GNN reasoning over subgraphs.
+  %   This paper transplants the CBR cycle to molecular docking.
+  author    = {Rajarshi Das and Ameya Godbole and Ankita Naik and Elliot Tower
+               and Robin Jia and Manzil Zaheer and Hannaneh Hajishirzi
+               and Andrew McCallum},
+  title     = {Knowledge Base Question Answering by Case-Based Reasoning over Subgraphs},
+  booktitle = {ICML},
+  year      = {2022},
+}
+
+@inproceedings{Das2021SimpleCBR,
+  % ROLE: No-training CBR baseline for KG reasoning.
+  % WHERE: Related Work, nonparametric-floor framing.
+  % DIFFERENTIATE: Showed huge HITS@1 from reranking retrieved candidates.
+  %   Our "oracle-ranker gap" experiment is the molecular analog.
+  author    = {Rajarshi Das and Ameya Godbole and Nicholas Monath and Manzil Zaheer
+               and Andrew McCallum},
+  title     = {A Simple Approach to Case-Based Reasoning in Knowledge Bases},
+  booktitle = {CoRR},
+  year      = {2021},
+  note      = {arXiv:2006.14198},
+}
+
+@article{Carolina2023CBRSUBGMIND,
+  % ROLE: CBR-SUBG adapted to drug repositioning.
+  % WHERE: Related Work (CBR in drug discovery exists but for repositioning, not docking).
+  author  = {Carolina Mendez Mancilla and others},
+  title   = {{CBR-SUBG\_MIND}: Drug Repositioning via Case-Based Reasoning
+             over Subgraphs of Biomedical Knowledge Graphs},
+  year    = {2023},
+  note    = {GitHub: Carolina1396/CBR-SUBG\_MIND},
+}
+
+% --- TIER 4: Baselines every table must include ---
+
+@article{Olivecrona2017REINVENT,
+  % ROLE: Classic RL baseline. In every comparison table.
+  % WHERE: Results tables.
+  author  = {Marcus Olivecrona and Thomas Blaschke and Ola Engkvist
+             and Hongming Chen},
+  title   = {Molecular De-Novo Design through Deep Reinforcement Learning},
+  journal = {J. Cheminform.},
+  volume  = {9},
+  number  = {1},
+  pages   = {48},
+  year    = {2017},
+}
+
+@article{Jensen2019GraphGA,
+  % ROLE: Classic GA baseline. Wins at high budgets.
+  % WHERE: Results tables, crossover discussion.
+  author  = {Jan H. Jensen},
+  title   = {A Graph-Based Genetic Algorithm and Generative Model/Monte Carlo
+             Tree Search for the Exploration of Chemical Space},
+  journal = {Chem. Sci.},
+  volume  = {10},
+  pages   = {3567--3572},
+  year    = {2019},
+}
+
+@article{Tripp2021GPBO,
+  % ROLE: Bayesian optimization baseline.
+  % WHERE: Results tables.
+  author  = {Austin J. Tripp and Erik A. Daxberger and Jos{\'e} Miguel Hern{\'a}ndez-Lobato},
+  title   = {Sample-Efficient Optimization in the Latent Space of Deep Generative
+             Models via Weighted Retraining},
+  journal = {NeurIPS},
+  year    = {2020},
+}
+
+% --- TIER 5: Recent methods (cite when comparing) ---
+
+@article{Guo2024Saturn,
+  % ROLE: Sample-efficient RL. Top performer in PMO-Dock.
+  % WHERE: Discussion, comparison table if we run PMO-Dock tasks.
+  author  = {Jeff Guo and Philippe Schwaller},
+  title   = {Saturn: Sample-Efficient Generative Molecular Design using Memory Manipulation},
+  journal = {arXiv:2405.17066},
+  year    = {2024},
+}
+
+@article{Guo2024AugMem,
+  % ROLE: Augmented memory for molecular optimization.
+  % WHERE: Comparison table.
+  author  = {Jeff Guo and Philippe Schwaller},
+  title   = {Augmented Memory: Capitalizing on Experience Replay to Accelerate
+             De Novo Molecular Design},
+  journal = {arXiv:2305.16160},
+  year    = {2024},
+}
+
+@inproceedings{Kim2024GeneticGFN,
+  % ROLE: GFlowNet + genetic algorithm hybrid.
+  % WHERE: Comparison if using PMO-Dock tasks.
+  author    = {Hyeonah Kim and others},
+  title     = {Genetic-Guided {GFlowNets} for Sample-Efficient Molecular Optimization},
+  booktitle = {ICLR},
+  year      = {2025},
+}
+
+@article{Lee2025GenMol,
+  % ROLE: Discrete diffusion for molecular generation.
+  % WHERE: PMO-Dock comparison.
+  author  = {Seul Lee and others},
+  title   = {{GenMol}: A Drug Discovery Generalist with Discrete Diffusion},
+  journal = {arXiv},
+  year    = {2025},
+}
+
+@article{Guevorguian2024Chemlactica,
+  % ROLE: LLM-based molecular generation.
+  % WHERE: PMO-Dock comparison, LLM memorization discussion.
+  author  = {Haig Guevorguian and others},
+  title   = {Chemlactica: A Large Language Model for Small Molecules},
+  journal = {arXiv},
+  year    = {2024},
+}
+
+@article{Wang2025MolLEO,
+  % ROLE: LLM-enhanced evolutionary optimization.
+  % WHERE: SEISMO comparison table.
+  author  = {Wang and others},
+  title   = {{MolLEO}: Multi-Objective Molecular Optimization with a
+             Large Language Model-Enhanced Evolutionary Approach},
+  journal = {arXiv},
+  year    = {2025},
+}
+
+@inproceedings{Nguyen2024LICO,
+  % ROLE: LLM as surrogate model for optimization.
+  % WHERE: SEISMO comparison table.
+  author    = {Tung Nguyen and Austin Tripp and Kuan-Hao Huang and Yoshua Bengio
+               and Aditya Grover},
+  title     = {{LICO}: Large Language Models for In-Context Molecular Optimization},
+  booktitle = {arXiv:2406.18851},
+  year      = {2024},
+}
+
+% --- TIER 6: Pool-based / active learning (closest methodological relatives) ---
+
+@article{Graff2021MolPAL,
+  % ROLE: Closest existing method to ours conceptually.
+  % WHERE: Related Work, Discussion.
+  % DIFFERENTIATE: MolPAL learns a surrogate at 10^4-10^6 budget.
+  %   We operate below 10^3 where no surrogate is trainable.
+  author  = {David E. Graff and Eugene I. Shakhnovich and Connor W. Coley},
+  title   = {Accelerating High-Throughput Virtual Screening through
+             Molecular Pool-Based Active Learning},
+  journal = {Chem. Sci.},
+  volume  = {12},
+  pages   = {7866--7881},
+  year    = {2021},
+}
+
+% --- TIER 7: Datasets for future validation ---
+
+@article{Mysinger2012DUDE,
+  % ROLE: Enrichment sanity check. 102 targets, actives + property-matched decoys.
+  % WHERE: Future work or supplementary enrichment experiment.
+  % CAVEAT: Known decoy bias. Frame enrichment as sanity check, not headline.
+  author  = {Michael M. Mysinger and Michael Carchia and John J. Irwin
+             and Brian K. Shoichet},
+  title   = {Directory of Useful Decoys, Enhanced ({DUD-E}): Better Ligands
+             and Decoys for Better Benchmarking},
+  journal = {J. Med. Chem.},
+  volume  = {55},
+  number  = {14},
+  pages   = {6582--6594},
+  year    = {2012},
+}
+
+@article{TranNguyen2020LITPCBA,
+  % ROLE: Unbiased experimental actives. "Is this real bioactivity?"
+  % WHERE: Future work or validation experiment.
+  % CAVEAT: Known data-leakage/redundancy issues (2025 analysis). Cite the caveat.
+  author  = {Viet-Khoa Tran-Nguyen and C{\'e}line Jacquemard and Didier Rognan},
+  title   = {{LIT-PCBA}: An Unbiased Data Set for Machine Learning and Virtual
+             Screening},
+  journal = {J. Chem. Inf. Model.},
+  volume  = {60},
+  number  = {9},
+  pages   = {4263--4273},
+  year    = {2020},
+}
+
+% --- TIER 8: Method components ---
+
+@article{Rogers2010Morgan,
+  % ROLE: Fingerprint definition.
+  % WHERE: Methods.
+  author  = {David Rogers and Mathew Hahn},
+  title   = {Extended-Connectivity Fingerprints},
+  journal = {J. Chem. Inf. Model.},
+  volume  = {50},
+  number  = {5},
+  pages   = {742--754},
+  year    = {2010},
+}
+
+@article{Ertl2009SA,
+  % ROLE: SA score filter.
+  % WHERE: Methods (med-chem gate).
+  author  = {Peter Ertl and Ansgar Schuffenhauer},
+  title   = {Estimation of Synthetic Accessibility Score of Drug-Like Molecules
+             Based on Molecular Complexity and Fragment Contributions},
+  journal = {J. Cheminform.},
+  volume  = {1},
+  number  = {1},
+  pages   = {8},
+  year    = {2009},
+}
+
+@article{Eberhardt2021Vina,
+  % ROLE: Docking engine.
+  % WHERE: Methods.
+  author  = {Jerome Eberhardt and Diogo Santos-Martins and Andreas F. Tillack
+             and Stefano Forli},
+  title   = {{AutoDock Vina} 1.2.0: New Docking Methods, Expanded Force Field,
+             and {Python} Bindings},
+  journal = {J. Chem. Inf. Model.},
+  volume  = {61},
+  number  = {8},
+  pages   = {3891--3898},
+  year    = {2021},
+}
+
+@article{Thomas2023DockingGen,
+  % ROLE: "Generative models should at least dock well" -- motivation.
+  % WHERE: Introduction.
+  author  = {Morgan Thomas and Andreas Bender and Chris de Graaf},
+  title   = {Generative Models Should at Least Be Able to Design Molecules
+             That Dock Well: A New Benchmark for Molecular Design},
+  journal = {arXiv:2308.05028},
+  year    = {2023},
+}

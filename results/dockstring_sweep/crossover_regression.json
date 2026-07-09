@@ -1,0 +1,401 @@
+[
+  {
+    "target": "ABL1",
+    "crossover_budget": 300,
+    "ceiling": -14.2,
+    "pool_coverage": 0.7738095238184998,
+    "filter_rate": 0.881591592284214
+  },
+  {
+    "target": "ACHE",
+    "crossover_budget": 10000,
+    "ceiling": -15.5,
+    "pool_coverage": 0.5462962963102995,
+    "filter_rate": 0.8815839041754119
+  },
+  {
+    "target": "ADAM17",
+    "crossover_budget": 200,
+    "ceiling": -13.3,
+    "pool_coverage": 0.5239726027560282,
+    "filter_rate": 0.8815852697534068
+  },
+  {
+    "target": "ADORA2A",
+    "crossover_budget": 200,
+    "ceiling": -15.0,
+    "pool_coverage": 0.45224719102662225,
+    "filter_rate": 0.881594070862116
+  },
+  {
+    "target": "ADRB1",
+    "crossover_budget": 300,
+    "ceiling": -15.6,
+    "pool_coverage": 0.522309711298627,
+    "filter_rate": 0.8815882034112008
+  },
+  {
+    "target": "ADRB2",
+    "crossover_budget": 300,
+    "ceiling": -15.5,
+    "pool_coverage": 0.4728132387831485,
+    "filter_rate": 0.881591592284214
+  },
+  {
+    "target": "AKT1",
+    "crossover_budget": 200,
+    "ceiling": -15.6,
+    "pool_coverage": 0.3766233766368695,
+    "filter_rate": 0.8815886585890891
+  },
+  {
+    "target": "AKT2",
+    "crossover_budget": 1000,
+    "ceiling": -13.8,
+    "pool_coverage": 0.5030487805029557,
+    "filter_rate": 0.8815852697534068
+  },
+  {
+    "target": "AR",
+    "crossover_budget": 200,
+    "ceiling": -11.6,
+    "pool_coverage": 0.9177215189925494,
+    "filter_rate": 0.881595436338615
+  },
+  {
+    "target": "BACE1",
+    "crossover_budget": 300,
+    "ceiling": -11.6,
+    "pool_coverage": 0.49629629631495187,
+    "filter_rate": 0.881591592284214
+  },
+  {
+    "target": "CA2",
+    "crossover_budget": 10000,
+    "ceiling": -12.2,
+    "pool_coverage": 0.45686900960201704,
+    "filter_rate": 0.8815852697534068
+  },
+  {
+    "target": "CASP3",
+    "crossover_budget": 200,
+    "ceiling": -12.7,
+    "pool_coverage": 0.38648648650306805,
+    "filter_rate": 0.8815843593715764
+  },
+  {
+    "target": "CDK2",
+    "crossover_budget": 100,
+    "ceiling": -12.9,
+    "pool_coverage": 0.5462184874140243,
+    "filter_rate": 0.8815920474508251
+  },
+  {
+    "target": "CSF1R",
+    "crossover_budget": 100,
+    "ceiling": -13.3,
+    "pool_coverage": 0.49159663867682357,
+    "filter_rate": 0.8815911371141035
+  },
+  {
+    "target": "CYP2C9",
+    "crossover_budget": 200,
+    "ceiling": -15.5,
+    "pool_coverage": 0.46224256294136756,
+    "filter_rate": 0.881591592284214
+  },
+  {
+    "target": "CYP3A4",
+    "crossover_budget": 200,
+    "ceiling": -15.6,
+    "pool_coverage": 0.4736842105389072,
+    "filter_rate": 0.8815945260244483
+  },
+  {
+    "target": "DHFR",
+    "crossover_budget": 200,
+    "ceiling": -13.7,
+    "pool_coverage": 0.7020408163386923,
+    "filter_rate": 0.8815852697534068
+  },
+  {
+    "target": "DPP4",
+    "crossover_budget": 200,
+    "ceiling": -14.1,
+    "pool_coverage": 0.4882506527548761,
+    "filter_rate": 0.8815882034112008
+  },
+  {
+    "target": "DRD2",
+    "crossover_budget": 1000,
+    "ceiling": -15.4,
+    "pool_coverage": 0.4960835509269952,
+    "filter_rate": 0.8815882034112008
+  },
+  {
+    "target": "DRD3",
+    "crossover_budget": 200,
+    "ceiling": -14.0,
+    "pool_coverage": 0.5062500000154297,
+    "filter_rate": 0.8815882034112008
+  },
+  {
+    "target": "EGFR",
+    "crossover_budget": 200,
+    "ceiling": -14.7,
+    "pool_coverage": 0.45822102427336353,
+    "filter_rate": 0.8815848145642413
+  },
+  {
+    "target": "ESR1",
+    "crossover_budget": 200,
+    "ceiling": -12.9,
+    "pool_coverage": 0.5678571428725764,
+    "filter_rate": 0.8815848145642413
+  },
+  {
+    "target": "ESR2",
+    "crossover_budget": 500,
+    "ceiling": -12.3,
+    "pool_coverage": 0.5789473684395197,
+    "filter_rate": 0.8815848145642413
+  },
+  {
+    "target": "F10",
+    "crossover_budget": 200,
+    "ceiling": -12.9,
+    "pool_coverage": 0.6258992805889962,
+    "filter_rate": 0.8815882034112008
+  },
+  {
+    "target": "F2",
+    "crossover_budget": 200,
+    "ceiling": -12.2,
+    "pool_coverage": 0.5169082125837245,
+    "filter_rate": 0.8815920474508251
+  },
+  {
+    "target": "FGFR1",
+    "crossover_budget": 100,
+    "ceiling": -12.8,
+    "pool_coverage": 0.5622119815869948,
+    "filter_rate": 0.8815882034112008
+  },
+  {
+    "target": "GBA",
+    "crossover_budget": 200,
+    "ceiling": -14.0,
+    "pool_coverage": 0.7071428571533163,
+    "filter_rate": 0.8815925026139368
+  },
+  {
+    "target": "HMGCR",
+    "crossover_budget": 200,
+    "ceiling": -12.1,
+    "pool_coverage": 0.5953947368554148,
+    "filter_rate": 0.8815852697534068
+  },
+  {
+    "target": "HSD11B1",
+    "crossover_budget": 200,
+    "ceiling": -13.2,
+    "pool_coverage": 0.7564102564206664,
+    "filter_rate": 0.8815886585890891
+  },
+  {
+    "target": "HSP90AA1",
+    "crossover_budget": 100,
+    "ceiling": -15.9,
+    "pool_coverage": 0.3007334963496152,
+    "filter_rate": 0.8815877482298129
+  },
+  {
+    "target": "IGF1R",
+    "crossover_budget": 200,
+    "ceiling": -12.2,
+    "pool_coverage": 0.5887445887623923,
+    "filter_rate": 0.8815848145642413
+  },
+  {
+    "target": "JAK2",
+    "crossover_budget": 10000,
+    "ceiling": -13.7,
+    "pool_coverage": 0.6184210526441309,
+    "filter_rate": 0.8815895689343676
+  },
+  {
+    "target": "KDR",
+    "crossover_budget": 200,
+    "ceiling": -14.0,
+    "pool_coverage": 0.6039325842807883,
+    "filter_rate": 0.8815861801212391
+  },
+  {
+    "target": "KIT",
+    "crossover_budget": 100,
+    "ceiling": -12.9,
+    "pool_coverage": 0.5859030837186826,
+    "filter_rate": 0.8815882034112008
+  },
+  {
+    "target": "LCK",
+    "crossover_budget": 100,
+    "ceiling": -13.6,
+    "pool_coverage": 0.3607954545636137,
+    "filter_rate": 0.8815848145642413
+  },
+  {
+    "target": "MAOB",
+    "crossover_budget": 200,
+    "ceiling": -13.1,
+    "pool_coverage": 0.6798418972458562,
+    "filter_rate": 0.8816979390956629
+  },
+  {
+    "target": "MAP2K1",
+    "crossover_budget": 500,
+    "ceiling": -14.0,
+    "pool_coverage": 0.5031446541036747,
+    "filter_rate": 0.8815882034112008
+  },
+  {
+    "target": "MAPK1",
+    "crossover_budget": 500,
+    "ceiling": -13.0,
+    "pool_coverage": 0.6137339055959771,
+    "filter_rate": 0.881595436338615
+  },
+  {
+    "target": "MAPK14",
+    "crossover_budget": 200,
+    "ceiling": -12.8,
+    "pool_coverage": 0.4136807817780559,
+    "filter_rate": 0.8815882034112008
+  },
+  {
+    "target": "MAPKAPK2",
+    "crossover_budget": 200,
+    "ceiling": -13.1,
+    "pool_coverage": 0.4458204334536898,
+    "filter_rate": 0.8815843593715764
+  },
+  {
+    "target": "MET",
+    "crossover_budget": 200,
+    "ceiling": -13.4,
+    "pool_coverage": 0.5618374558458712,
+    "filter_rate": 0.8815852697534068
+  },
+  {
+    "target": "MMP13",
+    "crossover_budget": 200,
+    "ceiling": -14.1,
+    "pool_coverage": 0.6241610738381155,
+    "filter_rate": 0.881589113763478
+  },
+  {
+    "target": "NOS1",
+    "crossover_budget": 200,
+    "ceiling": -13.3,
+    "pool_coverage": 0.49350649352293796,
+    "filter_rate": 0.8815925026139368
+  },
+  {
+    "target": "NR3C1",
+    "crossover_budget": 300,
+    "ceiling": -13.3,
+    "pool_coverage": 0.6838235294233888,
+    "filter_rate": 0.8815906819404936
+  },
+  {
+    "target": "PARP1",
+    "crossover_budget": 200,
+    "ceiling": -15.3,
+    "pool_coverage": 0.5625000000105167,
+    "filter_rate": 0.8815877482298129
+  },
+  {
+    "target": "PDE5A",
+    "crossover_budget": 100,
+    "ceiling": -15.2,
+    "pool_coverage": 0.5287769784342167,
+    "filter_rate": 0.8815852697534068
+  },
+  {
+    "target": "PGR",
+    "crossover_budget": 200,
+    "ceiling": -13.0,
+    "pool_coverage": 0.5548589341832333,
+    "filter_rate": 0.8815848145642413
+  },
+  {
+    "target": "PLK1",
+    "crossover_budget": 100,
+    "ceiling": -14.4,
+    "pool_coverage": 0.39610389612350305,
+    "filter_rate": 0.8815848145642413
+  },
+  {
+    "target": "PPARA",
+    "crossover_budget": 300,
+    "ceiling": -14.0,
+    "pool_coverage": 0.5863095238218359,
+    "filter_rate": 0.8815886585890891
+  },
+  {
+    "target": "PPARG",
+    "crossover_budget": 300,
+    "ceiling": -13.4,
+    "pool_coverage": 0.5310559006356815,
+    "filter_rate": 0.8815839041754119
+  },
+  {
+    "target": "PTGS2",
+    "crossover_budget": 100,
+    "ceiling": -13.9,
+    "pool_coverage": 0.6199095022796419,
+    "filter_rate": 0.8815843593715764
+  },
+  {
+    "target": "PTK2",
+    "crossover_budget": 100,
+    "ceiling": -13.3,
+    "pool_coverage": 0.4617834395075864,
+    "filter_rate": 0.8815882034112008
+  },
+  {
+    "target": "PTPN1",
+    "crossover_budget": 100,
+    "ceiling": -12.5,
+    "pool_coverage": 0.38257575759914486,
+    "filter_rate": 0.8815848145642413
+  },
+  {
+    "target": "REN",
+    "crossover_budget": 100,
+    "ceiling": -16.3,
+    "pool_coverage": 0.25342465754703036,
+    "filter_rate": 0.881591592284214
+  },
+  {
+    "target": "ROCK1",
+    "crossover_budget": 200,
+    "ceiling": -13.4,
+    "pool_coverage": 0.5813953488511163,
+    "filter_rate": 0.881591592284214
+  },
+  {
+    "target": "SRC",
+    "crossover_budget": 200,
+    "ceiling": -13.8,
+    "pool_coverage": 0.39509536786389365,
+    "filter_rate": 0.8815886585890891
+  },
+  {
+    "target": "THRB",
+    "crossover_budget": 500,
+    "ceiling": -13.9,
+    "pool_coverage": 0.7875457875535696,
+    "filter_rate": 0.8815843593715764
+  }
+]

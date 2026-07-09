@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Generation vs. Retrieval in Molecular Docking: Zero-Parameter Baselines Match Learned Generators Across 67 Targets"
+authors:
+  - family-names: Tower
+    given-names: Elliot
+    orcid: "https://orcid.org/0000-0001-7004-8884"
+type: software
+license: MIT
+repository-code: https://github.com/elliottower/drd3-deterministic-gen
+doi: "10.5281/zenodo.21281733"
+keywords:
+  - molecular optimization
+  - docking
+  - retrieval
+  - case-based reasoning
+  - benchmarking
+  - drug discovery

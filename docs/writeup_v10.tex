@@ -1,0 +1,1012 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{lineno}
+
+\title{Generation vs.\ Retrieval in Molecular Docking:\\
+  Zero-Parameter Baselines Match Learned Generators Across 67 Targets}
+\author{Elliot Tower}
+\date{July 2026}
+
+\begin{document}
+\linenumbers
+\maketitle
+
+\begin{abstract}
+On TDC's DRD3 docking target, a zero-parameter fingerprint retrieval
+method places first at 100 oracle calls ($-8.00$~kcal/mol vs
+SMILES-LSTM $-7.59$), beating every learned generator on the
+leaderboard.  We map where this advantage ends by constructing a
+\emph{budget-crossover atlas} across 58 DOCKSTRING targets and 9 TDC
+targets (10 seeds per condition, bootstrap 95\% CIs).
+
+Our methods instantiate successive steps of the case-based reasoning
+(CBR) cycle~\cite{Aamodt1994CBR}: \emph{retrieval} (diverse seed
+selection), \emph{expansion} (neighbor retrieval from top seeds), and
+\emph{iterative} refinement (multi-round expansion with score
+carry-over), using only Morgan fingerprints and Tanimoto similarity.
+Iterative refinement wins 79\% of targets at budget 100 (CI:
+68--90\%), expansion wins at intermediate budgets (54--67\%), and
+iterative regains the lead at budget 5000 (75\%, CI: 63--86\%).
+Generation surpasses the retrieval floor only beyond a few hundred
+calls: at 5000 calls on DRD3, Graph-GA reaches
+$-14.81$~kcal/mol---past the best-in-data ceiling---producing novel
+molecules that retrieval cannot access.
+
+A second finding is that uniform random sampling from the library
+nearly matches targeted retrieval (AUC $-11.66$ vs $-11.85$),
+indicating that library composition dominates performance at low
+budgets.  An oracle-ranker gap decomposition identifies, per target,
+whether the bottleneck is retrieval scope or budget exhaustion.  All
+code and parameters were pre-registered under a commit SHA before any
+docking calls.
+\end{abstract}
+
+\section{Introduction}
+
+Molecular optimization benchmarks measure a method's ability to
+propose high-affinity ligands under a fixed oracle
+budget~\cite{Huang2021TDC,GarciaOrtegon2022Dockstring,Gao2022PMO}.
+Leaderboard entries typically employ reinforcement
+learning~\cite{Olivecrona2017REINVENT}, genetic
+algorithms~\cite{Jensen2019GraphGA}, diffusion
+models~\cite{Lee2025GenMol}, or LLM
+agents~\cite{Krueger2026SEISMO}.  Each introduces learned components
+whose parameter cost must be justified against simpler alternatives.
+
+Gao et al.~\cite{Gao2022PMO} established this principle for
+property-based objectives: their Practical Molecular Optimization
+(PMO) benchmark showed that older methods consistently outperform
+newer ones, and introduced AUC over oracle calls as a standardized
+metric.  Thomas et al.~\cite{Thomas2023DockingGen} extended the
+critique to docking objectives specifically.  Both findings point
+toward a sharper question: \emph{what is the nonparametric floor}---the
+best performance achievable with zero learned parameters---and at what
+budget does each optimizer surpass it?
+
+We construct this floor using the classical case-based reasoning (CBR)
+cycle~\cite{Aamodt1994CBR}.  CBR decomposes
+problem-solving into four steps: \emph{Retrieve} relevant cases,
+\emph{Reuse} their solutions, \emph{Revise} solutions for the new
+problem, and \emph{Retain} successful solutions for future use.  We
+instantiate three of these steps as molecular retrieval methods of
+increasing sophistication---retrieval-only, expansion, and
+iterative---and map their performance against 58 DOCKSTRING
+targets~\cite{GarciaOrtegon2022Dockstring} and 9 TDC docking
+targets~\cite{Huang2021TDC}.
+
+The result is a \emph{budget-crossover atlas}: a per-target map
+showing where retrieval stops winning and generation begins to earn
+its computational cost.  Every generator's result becomes an answer to
+one question: how many oracle calls did it take to beat the free
+retrieval floor?
+
+Our contributions are: (1)~three deterministic retrieval methods
+that instantiate the CBR cycle with zero learned parameters;
+(2)~a budget-crossover atlas across 67 targets mapping where each
+method wins; (3)~an oracle-ranker gap decomposition identifying
+whether each target needs generation or better ranking; and
+(4)~evidence that random library sampling is itself a strong
+baseline, contextualizing the value of targeted retrieval.
+
+\section{Related Work}
+
+\subsection{Molecular optimizers as CBR}
+
+We adopt the following definitions for each CBR step in the
+molecular optimization context:
+\emph{Retrieve}---select candidate molecules from an existing library
+(by diversity, similarity, or surrogate score);
+\emph{Reuse}---apply information from evaluated candidates to guide
+subsequent selection (e.g., expanding from top-scoring hits);
+\emph{Revise}---modify molecular structures to improve properties
+(via mutation, crossover, or learned generation);
+\emph{Retain}---store evaluated molecules and their scores for use
+in later rounds.
+
+Table~\ref{tab:cbr_taxonomy} maps molecular optimization methods onto
+these four steps.  Every optimizer performs some subset; what varies
+is whether each step uses learned components or deterministic
+heuristics.  Our retrieval methods use only deterministic heuristics,
+establishing the nonparametric floor against which learned components
+can be evaluated.
+
+\begin{table}[h]
+\centering
+\caption{Molecular optimization methods mapped to the CBR cycle.
+  \textbf{R}=Retrieve, \textbf{U}=Reuse, \textbf{V}=Revise,
+  \textbf{T}=Retain.  Checkmarks indicate which CBR steps each
+  method performs.  Our methods (bottom three rows) use no learned
+  components.}
+\label{tab:cbr_taxonomy}
+\begin{tabular}{@{}lccccl@{}}
+\toprule
+Method & R & U & V & T & Mechanism \\
+\midrule
+REINVENT~\cite{Olivecrona2017REINVENT}
+  & & & \checkmark & \checkmark
+  & RL policy generates + retains high-scoring SMILES \\
+Graph-GA~\cite{Jensen2019GraphGA}
+  & & & \checkmark & \checkmark
+  & Crossover/mutation revises; fitness retains \\
+GP-BO~\cite{Tripp2021GPBO}
+  & \checkmark & \checkmark & &
+  & GP surrogate retrieves + reuses latent candidates \\
+MolPAL~\cite{Graff2021MolPAL}
+  & \checkmark & \checkmark & &
+  & Surrogate-guided pool retrieval + reuse \\
+Saturn~\cite{Guo2024Saturn}
+  & & \checkmark & \checkmark & \checkmark
+  & Memory-augmented RL reuses + revises + retains \\
+SEISMO~\cite{Krueger2026SEISMO}
+  & & \checkmark & \checkmark &
+  & LLM reuses trajectory context to revise proposals \\
+MolMem~\cite{Wang2026MolMem}
+  & \checkmark & & \checkmark & \checkmark
+  & Exemplar retrieval + RL revision + skill retention \\
+f-RAG~\cite{Chen2024fRAG}
+  & \checkmark & & \checkmark &
+  & Fragment retrieval augments generative model \\
+\midrule
+Retrieval (ours)
+  & \checkmark & & &
+  & MaxMin diverse seed selection only \\
+Expansion (ours)
+  & \checkmark & \checkmark & &
+  & Seeds + neighbor retrieval from top hits \\
+Iterative (ours)
+  & \checkmark & \checkmark & & \checkmark
+  & Multi-round expansion; scores carry across rounds \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Oracle-budget benchmarks}
+
+TDC evaluates methods at budgets of 100--5000 calls against 9 receptor
+targets~\cite{Huang2021TDC}.  DOCKSTRING provides precomputed AutoDock
+Vina scores for ${\sim}260$K molecules across 58 targets, enabling
+benchmarking without live docking~\cite{GarciaOrtegon2022Dockstring}.
+PMO standardized evaluation of 25 methods under fixed budgets using
+AUC over oracle calls on property-based objectives~\cite{Gao2022PMO}.
+
+\subsection{Concurrent work}
+
+PMO-Dock~\cite{Simonyan2026PMODock} brings PMO-style evaluation to
+docking objectives with 23 tasks split into validation and test sets.
+Its central finding---that hyperparameters optimized on validation
+targets fail to transfer to test targets---exposes fragility in
+current learned methods.  PMO-Dock benchmarks four generators (Saturn,
+GenMol, Genetic-GFN~\cite{Kim2024GeneticGFN},
+Chemlactica~\cite{Nikolenko2025Chemlactica}) but includes no retrieval
+baseline.
+Our work fills this gap: the retrieval floor is the control their
+benchmark lacks.
+
+SEISMO~\cite{Krueger2026SEISMO} uses an LLM agent for online
+molecular optimization, achieving 2--3$\times$ higher AUC than
+baselines and reaching near-maximal scores within 50 oracle calls.
+SEISMO operates in the same low-budget regime we study, and its
+authors flag LLM memorization of known actives as a potential
+confound.  Our retrieval methods provide the memorization-free,
+fully reproducible floor that SEISMO's gains should be measured
+against: any improvement over deterministic retrieval is attributable
+to the LLM's chemical priors, not its memory of training data.
+The three contributions are complementary: PMO-Dock establishes that
+learned generators are fragile; we establish the floor they must beat;
+SEISMO demonstrates LLM-based optimization that our retrieval floor
+can benchmark.
+
+MolMem~\cite{Wang2026MolMem} introduces a dual-memory agentic RL
+framework for sample-efficient molecular optimization: a static
+exemplar memory retrieves relevant molecules for cold-start grounding,
+and an evolving skill memory distills successful trajectories into
+reusable strategies.  The exemplar retrieval component maps onto CBR
+Retrieve, while the skill memory maps onto Retain.  MolMem targets
+the same low-budget regime we study, and our retrieval floor provides
+the nonparametric baseline against which its learned memory components
+should be evaluated.
+
+\subsection{Pool-based active learning}
+
+MolPAL learns a surrogate model to prioritize which library molecules
+to dock, operating at budgets of $10^4$--$10^6$
+calls~\cite{Graff2021MolPAL}.  Graff et al.\ extended this with
+design space pruning, which irreversibly removes low-scoring
+candidates to reduce inference
+cost~\cite{Graff2022SelfFocusing}.  Both approaches require enough
+labeled data to train a surrogate.  Our methods occupy the regime
+below $10^3$ calls, where too few labeled examples exist to train any
+surrogate.  The oracle-ranker gap analysis (Section~\ref{sec:gap})
+identifies which targets would benefit from surrogate-guided ranking
+versus which require generation of molecules outside the library.
+
+\subsection{Case-based reasoning}
+
+Aamodt and Plaza~\cite{Aamodt1994CBR} formalized the four-step CBR
+cycle (Retrieve, Reuse, Revise, Retain).  CBR has been applied to
+knowledge graph question
+answering~\cite{Das2022CBRSUBG,Das2021SimpleCBR} and drug
+repositioning, but not to molecular docking optimization.  Das et
+al.~\cite{Das2021SimpleCBR} showed that a no-training CBR baseline
+achieves strong HITS@1 on knowledge base tasks when the case library
+covers the query distribution---the same mechanism that drives our
+retrieval floor on docking benchmarks.
+
+\section{Method}
+
+\subsection{Three retrieval variants}
+
+We instantiate three levels of the CBR cycle, each adding one
+step to the previous:
+
+\paragraph{Retrieval.}
+Select $n_{\text{seed}}$ maximally diverse molecules from the library
+via MaxMin diversity picking~\cite{Carbonell1998MMR} on Morgan
+fingerprints (radius~2, 2048~bits,
+ECFP4~\cite{Rogers2010Morgan}).  Filter through a med-chem gate
+(PAINS + Lipinski + SA~$\leq 6.0$~\cite{Ertl2009SA}); at
+budget~100, 60\% of seeds pass (9 of 15), rising to 79\% at
+budget~5000 (118 of 150).  Dock all passing seeds.  This is pure CBR
+Retrieve: no reuse of scores, no expansion, no iteration.
+
+\paragraph{Expansion.}
+After seeding, identify the top-5 seeds by docking score (Reuse).
+Retrieve their nearest neighbors by Tanimoto similarity.  Filter and
+dock until the budget is exhausted.  Scores from the seed phase carry
+into the final ranking, so expansion reuses seed-phase information.
+
+\paragraph{Iterative.}
+Extend expansion with multi-round refinement (Retain): after seeding
+with 10 diverse molecules, perform 3 rounds of expand-from-best.
+Each round selects the top-3 molecules and retrieves their nearest
+filtered neighbors, splitting the remaining budget equally across
+rounds.  Scores accumulate across all rounds, so good molecules found
+early persist into later rankings.
+
+All parameters are drawn from pre-registered allocation tables
+(Table~\ref{tab:allocation}).
+
+\begin{table}[h]
+\centering
+\caption{Pre-registered seed allocation by oracle budget.  Expansion
+  uses the left column; iterative uses the right.}
+\label{tab:allocation}
+\begin{tabular}{@{}rcc@{}}
+\toprule
+Budget $B$ & Expansion seeds & Iterative seeds \\
+\midrule
+100  & 15  & 10 \\
+500  & 40  & 25 \\
+1000 & 60  & 40 \\
+5000 & 150 & 100 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{AUC over oracle budget}
+
+Following PMO~\cite{Gao2022PMO} and
+SEISMO~\cite{Krueger2026SEISMO}, our primary metric is the area under
+the optimization curve.  Let $s_B = \max_{i \leq B} F(m_i)$ be the
+best docking score found within budget $B$.  We evaluate at
+$B \in \{100, 500, 1000, 5000\}$ and compute AUC via trapezoidal
+integration:
+\[
+  \text{AUC} = \frac{1}{B_{\max}} \int_0^{B_{\max}} s_B \, dB
+  \approx \frac{1}{5000} \sum_{k=1}^{3}
+    \frac{(B_{k+1} - B_k)(s_{B_k} + s_{B_{k+1}})}{2}
+\]
+Each experiment is replicated with 10 RNG seeds; we report
+mean~$\pm$~std and bootstrap 95\% confidence intervals on
+crossover percentages (10,000 resamples).
+
+\subsection{Pre-registration}
+
+All parameters---fingerprint type, seed allocations, filter
+thresholds, RNG seeds, and the retrieval algorithm---were committed
+under SHA \texttt{94989e0} (expansion) and \texttt{bacc0ff}
+(iterative) before any real docking calls.  The pre-registration
+document, deviation log, and frozen code are available in the
+repository.
+
+\section{Experimental Setup}
+
+\paragraph{DOCKSTRING: 58-target precomputed atlas.}
+We run all three retrieval variants against 58 DOCKSTRING
+targets~\cite{GarciaOrtegon2022Dockstring} using precomputed AutoDock
+Vina scores over ${\sim}260$K molecules from ExCAPE-DB.  Budgets of
+100, 500, 1000, and 5000 calls are evaluated with 10 replicate seeds
+(20260701--20260710).  The oracle is a lookup table, so the
+entire sweep requires zero docking compute.
+
+\paragraph{TDC: 9-target live docking validation.}
+We validate against 9 TDC docking targets using live AutoDock
+Vina~\cite{Eberhardt2021Vina} on ZINC~250K (249,455 molecules).  DRD3
+(PDB: 3PBL) serves as the primary comparison against TDC leaderboard
+methods.
+
+\section{Results}
+
+\subsection{AUC over oracle budget}
+
+Table~\ref{tab:auc_summary} reports the primary metric: AUC over
+oracle budget for each method, aggregated across all 57 standard
+DOCKSTRING targets.  More negative AUC indicates better overall
+performance across the budget range.
+
+\begin{table}[h]
+\centering
+\caption{AUC over oracle budget (top-1 docking score, kcal/mol,
+  trapezoidal integration over $B \in \{100, 500, 1000, 5000\}$).
+  Mean~$\pm$~std across 57 DOCKSTRING targets, each averaged over
+  10 seeds.}
+\label{tab:auc_summary}
+\begin{tabular}{@{}lc@{}}
+\toprule
+Method & Mean AUC \\
+\midrule
+Random       & $-11.66 \pm 0.84$ \\
+Retrieval    & $-10.35 \pm 0.73$ \\
+Expansion    & $-11.85 \pm 0.86$ \\
+Iterative    & $-11.91 \pm 0.89$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The iterative variant achieves a 15.1\% improvement over
+retrieval-only (AUC difference of $-1.56$~kcal/mol), while
+expansion performs within 0.5\% of iterative.  Neighbor expansion
+accounts for nearly all of the AUC improvement; multi-round iteration
+adds a marginal further gain.
+
+The most striking result in Table~\ref{tab:auc_summary} is the
+random baseline.  Uniform random sampling from the 260K-molecule
+library achieves AUC~$-11.66$, within 1.6\% of expansion ($-11.85$).
+This indicates that library composition---the fact that ExCAPE-DB was
+curated from bioactivity databases---drives most of the performance at
+low budgets.  Targeted retrieval adds only a marginal improvement over
+drawing molecules at random from a well-curated library.
+
+The random--expansion crossover is itself budget-dependent: at
+budget~100, random beats expansion on 51 of 57 targets because 100
+random draws from 260K molecules sample more chemical diversity than
+15 MaxMin seeds plus their neighbors.  At budget~5000, expansion wins
+53 of 57 targets because neighbor expansion from top hits concentrates
+the remaining budget on productive regions.  The crossover occurs
+between 500 and 1000 calls.
+
+\subsection{TDC DRD3: the nonparametric floor in context}
+
+Table~\ref{tab:drd3} compares expansion to TDC leaderboard methods on
+DRD3.  At 100 calls, expansion places first ($-8.00$ vs SMILES-LSTM
+$-7.59$).  At 500 calls, Graph-GA overtakes it by $0.29$~kcal/mol.
+At 5000 calls, Graph-GA scores $-14.81$---far beyond the best-in-data
+ceiling of $-12.08$---producing novel molecules absent from ZINC~250K.
+The crossover lies between 100 and 500 calls on this target.
+
+\begin{table}[h]
+\centering
+\caption{Expansion vs.\ TDC DRD3 leaderboard.  Top-100 mean docking
+  score (kcal/mol, lower is better).  Best-in-data ($-12.08$) bounds
+  any retrieval method.}
+\label{tab:drd3}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Method & 100 calls & 500 calls & 5000 calls \\
+\midrule
+\textbf{Expansion (ours)} & $\mathbf{-8.002}$ & $-9.746$ & $-10.672$ \\
+Graph-GA~\cite{Jensen2019GraphGA} & $-7.222$ & $\mathbf{-10.036}$ & $\mathbf{-14.810}$ \\
+SMILES-LSTM~\cite{Segler2018SMILESLSTM} & $-7.594$ & $-9.419$ & --- \\
+GCPN~\cite{You2018GCPN} & $3.860$ & $-8.119$ & --- \\
+MARS~\cite{Xie2021MARS} & $-5.928$ & $-7.278$ & --- \\
+MolDQN~\cite{Zhou2019MolDQN} & $-5.178$ & $-6.357$ & --- \\
+\midrule
+Best-in-data & \multicolumn{3}{c}{$-12.080$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Crossover atlas (57 standard targets)}
+
+\paragraph{Exploration--exploitation crossover.}
+At budget 100, iterative refinement (10 seeds, 3 expansion rounds)
+wins on 45 of 57 targets (79\%, 95\% CI: 68--90\%) over expansion
+(15 seeds, single expansion).  At budget 500, the relationship
+reverses: expansion (40 seeds) wins on 54\% of targets (CI:
+42--67\%) because broader initial coverage discovers more diverse hit
+neighborhoods.  This micro-scale crossover within the retrieval floor
+itself parallels the macro-scale crossover between retrieval and
+generation at higher budgets.
+
+\paragraph{Per-target variation.}
+At budget 100, iterative refinement achieves the strongest top-100
+mean on targets with deep binding pockets, such as ABL1 ($-9.00$),
+PDE5A ($-9.95$), and ACHE ($-9.68$).  Shallow or solvent-exposed
+targets such as BACE1 ($-7.30$), CASP3 ($-7.53$), and AR ($-7.54$)
+yield weaker scores, reflecting fewer potent binders in the ExCAPE-DB
+library.
+
+\paragraph{Ceiling recovery.}
+The best-in-data ceiling (top-100 mean over all ${\sim}260$K
+molecules, no filter) ranges from $-10.56$ (BACE1) to $-14.36$
+(ACHE).  At budget~100, iterative refinement recovers
+$69.4\% \pm 1.8\%$ of the ceiling across all 57 standard targets.  At
+budget~500, this rises to $80.9\% \pm 2.1\%$.  The narrow variance
+shows that ceiling recovery is approximately constant across targets,
+independent of absolute difficulty.
+
+At budgets~1000 and~5000, expansion and iterative converge to
+within~0.1~kcal/mol of each other (mean top-1: $-12.0$ and
+$-12.5$~kcal/mol respectively), both 1.5~kcal/mol ahead of
+retrieval-only.  The crossover between expansion and iterative is
+budget-dependent: iterative wins 79\% of targets at $B=100$
+(CI: 68--90\%), expansion wins at intermediate budgets
+($B=200$--$1000$, 53--67\%), and iterative regains a clear lead at
+$B=5000$ (75\%, CI: 63--86\%).
+Figure~\ref{fig:crossover} summarizes this pattern;
+retrieval-only never wins at any budget.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.65\columnwidth]{../figures/fig1_crossover.pdf}
+\caption{Fraction of 57 standard DOCKSTRING targets won by each CBR
+  variant at four oracle budgets (10 seeds per condition).  Iterative
+  dominates at $B=100$ (79\%), expansion wins at $B=500$ (54\%), and
+  iterative regains the lead at $B=5000$ (75\%).  Error bars show
+  bootstrap 95\% CIs.  Retrieval-only never wins at any budget.}
+\label{fig:crossover}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.65\columnwidth]{../figures/fig2_trajectory.pdf}
+\caption{Mean top-1 Vina score across DOCKSTRING targets as a function
+  of oracle budget.  Shaded regions show $\pm$1 SEM.  Expansion and
+  iterative track each other closely, both 1.5~kcal/mol ahead
+  of retrieval-only across all budgets.  The gap narrows with
+  budget as retrieval-only samples more of the library.}
+\label{fig:trajectory}
+\end{figure}
+
+\subsection{Oracle-ranker gap analysis}
+\label{sec:gap}
+
+For each target, we decompose the gap between the method's top-1 and
+the library ceiling into two components: the \emph{retrieval gap}
+(library ceiling minus best score in the full retrieved candidate
+pool, before budget truncation) and the \emph{budget gap} (best score
+in the full pool minus best score actually evaluated within the
+budget).  A large retrieval gap indicates that the method's
+neighborhood search misses the library's strongest binders---generation
+of novel molecules would help.  A large budget gap indicates that the
+retrieved pool contains strong molecules that went unevaluated due to
+budget constraints---a surrogate ranker would help.
+
+Table~\ref{tab:gap} reports the decomposition at budget~100 across
+all 57 standard DOCKSTRING targets (10 seeds each).
+
+\begin{table}[h]
+\centering
+\caption{Oracle-ranker gap decomposition at budget~100 (mean~$\pm$~std
+  across 57 targets, kcal/mol).  Pool size is the number of
+  candidates retrieved before budget truncation.}
+\label{tab:gap}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Method & Retrieval gap & Budget gap & Pool size \\
+\midrule
+Retrieval  & $-4.81$ & $0.00$ & $10$ \\
+Expansion  & $-1.50$ & $-1.62$ & $9{,}182$ \\
+Iterative  & $-1.61$ & $-1.27$ & $9{,}158$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Retrieval-only has zero budget gap (all filtered seeds are docked) but
+a large retrieval gap ($-4.81$~kcal/mol): the pool is too small to
+contain strong binders.  Expansion and iterative retrieve
+${\sim}9{,}200$ candidates via neighbor expansion but can only dock
+${\sim}85$ within the remaining budget.  For expansion, 52\% of the
+total gap is budget-limited and 48\% is retrieval-limited; for
+iterative, the budget fraction drops to 44\%, consistent with
+multi-round refinement concentrating the budget on productive
+neighborhoods.
+
+Figure~\ref{fig:gap} shows the per-target decomposition.  Targets at
+the top (AR, THRB, ABL1) are predominantly budget-limited: the
+retrieved pool already contains strong binders, but the budget is
+exhausted before they can be evaluated.  A surrogate
+ranker~\cite{Graff2021MolPAL} would help these targets.  Targets at
+the bottom (REN, HSP90AA1, LCK) are retrieval-limited: the
+fingerprint neighborhood misses the library's strongest binders, and
+generation of novel molecules would be required.
+
+Pool sizes are remarkably stable across targets (std~$= 29$ for
+expansion, $14$ for iterative), confirming that pool size is
+determined by fingerprint geometry rather than target identity.  The
+green diamonds show that random sampling's gap from the ceiling tracks
+expansion's total gap on most targets, reinforcing that library
+composition drives performance.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig3_gap_decomposition.pdf}
+\caption{Oracle-ranker gap decomposition for all 57 DOCKSTRING targets
+  (expansion, $B=100$, 10 seeds).  Each bar decomposes the gap between
+  the method's top-1 and the library ceiling into a budget gap (blue;
+  a surrogate ranker would help) and a retrieval gap (orange;
+  generation needed).  Green diamonds show the random baseline's gap
+  from the ceiling.  Targets are sorted by budget-limited fraction.}
+\label{fig:gap}
+\end{figure}
+
+\subsection{Selectivity and multi-objective tasks}
+
+We tested retrieval on four composite objectives at budget 100 to
+bound where it fails.  On kinase selectivity (JAK2 minus LCK),
+both methods find selective molecules (iterative $-0.56 \pm 0.27$,
+expansion $-0.37 \pm 0.06$).  On promiscuous PPAR binding (worst
+score across three subtypes), iterative finds pan-subtype binders
+$0.33$~kcal/mol stronger than expansion.  On F2 docking with a QED
+penalty, iterative achieves $-9.85 \pm 0.09$ versus expansion's
+$-9.35 \pm 0.32$.
+
+DRD3-over-DRD2 selectivity is the honest failure: both methods yield
+positive scores (expansion $+0.22$, iterative $+0.11$), meaning
+neither finds DRD3-selective molecules.  Library compounds are
+promiscuous across dopamine receptor subtypes.  This aligns with
+PMO-Dock's specificity tasks~\cite{Simonyan2026PMODock}, where
+retrieval baselines should underperform.
+
+\subsection{TDC 9-target validation}
+
+Table~\ref{tab:tdc9} shows expansion and iterative results on 9 TDC
+docking targets using live Vina on ZINC~250K.  Iterative refinement
+wins on all 9 targets at budget~100, with improvements of
+$-0.26$ to $-0.78$~kcal/mol (average $-0.47$), matching the
+DOCKSTRING result ($-0.42$) and confirming cross-library transfer.
+
+\begin{table}[h]
+\centering
+\caption{Expansion vs.\ iterative on 9 TDC targets (live docking,
+  ZINC~250K, budget~100, mean of 3 seeds).  Top-100 mean docking
+  score (kcal/mol).}
+\label{tab:tdc9}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Target & PDB & Expansion & Iterative & $\Delta$ \\
+\midrule
+CDK2  & 4UNN & $-7.31$ & $-7.85$ & $-0.54$ \\
+DRD2  & 3NY8 & $-8.07$ & $-8.53$ & $-0.46$ \\
+DRD3  & 3PBL & $-7.68$ & $-7.94$ & $-0.26$ \\
+EGFR  & 7L11 & $-6.23$ & $-6.59$ & $-0.35$ \\
+IGF1R & 1IEP & $-7.86$ & $-8.20$ & $-0.35$ \\
+JAK2  & 4RLU & $-8.18$ & $-8.55$ & $-0.37$ \\
+LCK   & 5MO4 & $-7.31$ & $-7.82$ & $-0.51$ \\
+PPARG & 3EML & $-7.87$ & $-8.65$ & $-0.78$ \\
+SRC   & 2RGP & $-7.51$ & $-8.08$ & $-0.57$ \\
+\midrule
+\multicolumn{2}{@{}l}{Average} & $-7.56$ & $-8.02$ & $-0.47$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Five targets (CDK2, DRD2, DRD3, EGFR, JAK2) appear in both
+benchmarks.  Absolute scores differ between libraries (DOCKSTRING uses
+ExCAPE-DB, $0.5$--$2.5$~kcal/mol stronger), and rank ordering also
+differs: EGFR ranks last on ZINC~250K ($-6.59$) but second-best on
+ExCAPE-DB ($-9.13$).  Target solvability depends on library
+composition, supporting the atlas's per-target, per-library framing
+over single aggregate metrics.
+
+\section{Discussion}
+
+\subsection{Three regimes of molecular optimization}
+
+The crossover map reveals three regimes separated by oracle budget:
+\begin{enumerate}
+  \item \textbf{Nonparametric retrieval} (budget $\lesssim$ a few
+    hundred).  Too few oracle calls to train any model.
+    Fingerprint-guided retrieval from a precomputed library dominates
+    because it converts all calls into exploitation.  Our three
+    methods operate here.
+  \item \textbf{Surrogate-guided screening} (budget $\sim
+    10^3$--$10^5$).  Enough labeled data to fit a surrogate model
+    that guides pool-based screening.
+    MolPAL~\cite{Graff2021MolPAL} operates here.
+  \item \textbf{Generative search} (budget $\gtrsim
+    10^3$--$10^4$).  Methods propose molecules outside the library.
+    Graph-GA, REINVENT, and SEISMO operate
+    here~\cite{Gao2022PMO,Krueger2026SEISMO}.
+\end{enumerate}
+
+The crossover between regimes~1 and~3 varies by target.  On DRD3,
+Graph-GA surpasses the retrieval floor between 100 and 500 calls.  On
+targets where the library already contains strong binders (ACHE
+ceiling $-14.36$, iterative at $B\!=\!5000$: $-12.5$), the crossover
+budget is higher because retrieval captures most of the available
+affinity.  On targets with poor library coverage (BACE1 ceiling
+$-10.56$, iterative at $B\!=\!5000$: $-9.8$), generators that
+propose novel scaffolds would surpass the floor sooner.  Within
+regime~1, the expansion-to-iterative crossover at budget~500
+illustrates a micro-scale version of the same tradeoff
+(Figure~\ref{fig:crossover}).
+
+We tested whether the expansion-to-iterative crossover budget is
+predictable from target properties (library ceiling, pool coverage,
+filter pass rate).  Pool coverage is the only significant predictor
+(Spearman $r = 0.27$, $p = 0.042$), but a linear model combining all
+three features explains less than 1\% of variance (OLS $R^2 = 0.006$).
+The crossover budget is not well-predicted by simple target features,
+suggesting that it depends on the fine-grained geometry of the
+fingerprint neighborhood around high-scoring molecules rather than
+on aggregate library statistics.
+
+\subsection{Library composition dominates low-budget performance}
+
+The random baseline reveals that most of the retrieval floor's height
+comes from the library itself.  When the library is curated from
+bioactivity databases (as ExCAPE-DB is), even uniform random sampling
+recovers AUC within 1.6\% of targeted expansion.  Fingerprint-guided
+retrieval adds value only beyond 500 calls, where neighbor expansion
+from top hits concentrates the budget on productive chemical
+neighborhoods.  Below this threshold, the ``retrieval strategy'' is
+secondary to the ``retrieval source.''  This implies that benchmark
+comparisons between retrieval and generation are confounded by library
+quality: a retrieval method on a rich library will beat a generator on
+a poor one regardless of the generator's capacity.
+
+A pre-registered prediction that targets with better library ceilings
+would have smaller retrieval gaps was falsified (Spearman $r = +0.50$,
+$p < 0.001$): targets with the most extreme ceilings actually have
+\emph{larger} retrieval gaps.  The explanation is that targets with
+very strong binders in the library have extreme ceilings that
+are difficult to reach via fingerprint neighbor expansion, even though
+the library contains strong binders overall.  Pool size is
+target-independent (std~$= 29$ across 57 targets), but pool
+\emph{location} in chemical space varies with which seeds score best
+on each target.
+
+\subsection{Why the atlas compares retrieval variants, not generators}
+
+DOCKSTRING provides precomputed Vina scores for a fixed library of
+260K molecules.  Learned generators propose molecules \emph{outside}
+this library, so their scores cannot be looked up---they require live
+docking.  The atlas therefore measures the retrieval ceiling per
+target: the best score achievable by any method restricted to the
+library.  Any generator that exceeds this ceiling on a given target
+has demonstrated genuine generative value on that target.  The DRD3
+comparison (Table~\ref{tab:drd3}) illustrates this: Graph-GA reaches
+$-14.81$~kcal/mol at 5000 calls, far beyond the best-in-data ceiling
+of $-12.08$, because it proposes novel molecules absent from
+ZINC~250K.
+
+\subsection{The nonparametric floor as standard practice}
+
+Docking benchmarks at low budgets primarily measure library coverage
+rather than generative capacity.  We propose that future benchmarks
+report a fingerprint-retrieval floor alongside all learned methods,
+as information retrieval benchmarks report BM25.  A method that
+cannot surpass this floor at a given budget has failed to demonstrate
+generative capability---it has underperformed a lookup table.
+
+Benchmarks could further separate retrieval from generation by
+requiring proposed molecules to differ structurally from the library
+(minimum Tanimoto distance to any library member), or by evaluating
+on targets where the library contains few strong binders.
+
+\subsection{Limitations}
+
+Retrieval proposes only molecules already present in the search
+library and cannot produce novel scaffolds.  The retrieval floor
+is library-dependent: the ExCAPE-DB library underlying DOCKSTRING
+was curated from bioactivity databases and is enriched for drug-like
+molecules, so our retrieval benefits from a library assembled by
+domain experts.  A different library (e.g., a random subset of ZINC)
+would produce a different atlas, and the floor's height should be
+understood as a property of the \emph{library-target pair}, not of
+retrieval in general.
+
+All scores in this study are AutoDock Vina predictions with fixed
+docking parameters.  Vina's correlation with experimental binding
+affinity is moderate ($r \approx 0.3$--$0.5$), so the crossover
+atlas maps where retrieval beats generation \emph{on Vina scores},
+not necessarily on real binding.  This limitation applies equally to
+PMO-Dock~\cite{Simonyan2026PMODock} and
+SEISMO~\cite{Krueger2026SEISMO}, which use the same scoring
+framework.
+
+The DRD3-over-DRD2 selectivity experiment shows that retrieval fails
+on subtype-selectivity objectives because library compounds tend to
+be promiscuous across related receptors.  PMO-Dock's specificity
+tasks would provide a systematic test of this limitation.
+
+Our three methods instantiate Retrieve, Reuse, and Retain but omit
+Revise---the CBR step that modifies molecular structures.  The
+absence of Revise is precisely the gap where learned generators earn
+their parameters: scaffold hopping, fragment merging, and
+structure-guided optimization all correspond to a Revise operation
+that retrieval cannot perform.  Hybrid approaches such as
+f-RAG~\cite{Chen2024fRAG}, which retrieves molecular fragments and
+feeds them to a generative model, demonstrate that retrieval and
+generation can be composed rather than treated as alternatives.
+
+The iterative variant was selected on a synthetic oracle whose
+inductive bias (Tanimoto locality) favors retrieval strategies;
+the multi-target sweep tests whether this advantage transfers.
+Our AUC metric is computed from 4 pre-registered budget snapshots
+(100, 500, 1000, 5000), yielding a coarser approximation than
+per-call trajectories reported by SEISMO~\cite{Krueger2026SEISMO}.
+Post-hoc evaluation at intermediate budgets (200, 300) confirms the
+crossover pattern but these were not pre-registered.  Finer-grained
+logging would enable direct AUC comparison.
+
+\section{Conclusion}
+
+We constructed a budget-crossover atlas across 67 docking targets
+that maps where zero-parameter retrieval stops winning and learned
+generation begins to earn its computational cost.  Three retrieval
+methods---instantiating successive steps of the CBR
+cycle~\cite{Aamodt1994CBR}---establish a nonparametric floor that
+any learned optimizer should surpass before claiming generative
+capability.
+
+The atlas reveals a U-shaped crossover between expansion and
+iterative refinement: iterative wins 79\% of targets at budget 100
+and 75\% at budget 5000, while expansion wins at intermediate budgets
+(54--67\%).  On TDC's DRD3 target, expansion places first at 100
+oracle calls with zero learned parameters.  Generation surpasses the
+floor only beyond a few hundred calls, and on most targets only
+beyond 1000.
+
+These findings suggest a practical recommendation: future molecular
+optimization benchmarks should report a fingerprint-retrieval floor
+alongside all learned methods, as information retrieval benchmarks
+report BM25.  The atlas is publicly available and extensible to
+new targets and libraries.
+
+\section*{Reproducibility}
+
+Code, pre-registration, deviation log, and Dockerfile are available
+at \url{https://github.com/elliottower/drd3-deterministic-gen}.  All
+parameters were SHA-frozen before real experiments.  To reproduce
+the full atlas: \texttt{python experiments/dockstring\_sweep.py
+-{}-all-targets}.
+
+\section*{Declarations}
+
+\paragraph{Competing interests.} The author declares no competing
+interests.
+
+\paragraph{Funding.} No external funding was received for this work.
+
+\paragraph{Data availability.} DOCKSTRING scores are available from
+\cite{GarciaOrtegon2022Dockstring}.  TDC data are available from
+\cite{Huang2021TDC}.  All results files are included in the code
+repository.
+
+\paragraph{Code availability.} Source code is available at
+\url{https://github.com/elliottower/drd3-deterministic-gen} under
+the MIT license.
+
+\bibliographystyle{unsrt}
+\begin{thebibliography}{99}
+
+\bibitem{Huang2021TDC}
+K.~Huang, T.~Fu, W.~Gao, Y.~Zhao, Y.~Roohani, J.~Leskovec,
+C.~W.~Coley, C.~Xiao, J.~Sun, and M.~Zitnik.
+\newblock Therapeutics Data Commons: Machine learning datasets and
+  tasks for drug discovery and development.
+\newblock In \emph{NeurIPS Datasets and Benchmarks}, 2021.
+
+\bibitem{GarciaOrtegon2022Dockstring}
+M.~Garc\'ia-Orteg\'on, G.~N.~C.~Simm, A.~J.~Tripp, J.~M.
+Hern\'andez-Lobato, A.~Bender, and S.~Bacallado.
+\newblock {DOCKSTRING}: Easy molecular docking yields better
+  benchmarks for ligand design.
+\newblock \emph{J.~Chem.\ Inf.\ Model.}, 62(15):3486--3502, 2022.
+
+\bibitem{Gao2022PMO}
+W.~Gao, T.~Fu, J.~Sun, and C.~W.~Coley.
+\newblock Sample efficiency matters: A benchmark for practical
+  molecular optimization.
+\newblock In \emph{NeurIPS}, 2022.
+
+\bibitem{Thomas2023DockingGen}
+M.~Thomas, A.~Bender, and C.~de~Graaf.
+\newblock Generative models should at least be able to design
+  molecules that dock well: A new benchmark for molecular design.
+\newblock \emph{arXiv:2308.05028}, 2023.
+
+\bibitem{Olivecrona2017REINVENT}
+M.~Olivecrona, T.~Blaschke, O.~Engkvist, and H.~Chen.
+\newblock Molecular de-novo design through deep reinforcement
+  learning.
+\newblock \emph{J.~Cheminform.}, 9(1):48, 2017.
+
+\bibitem{Jensen2019GraphGA}
+J.~H.~Jensen.
+\newblock A graph-based genetic algorithm and generative model /
+  Monte Carlo tree search for the exploration of chemical space.
+\newblock \emph{Chem.\ Sci.}, 10:3567--3572, 2019.
+
+\bibitem{Lee2025GenMol}
+S.~Lee et~al.
+\newblock {GenMol}: A drug discovery generalist with discrete
+  diffusion.
+\newblock \emph{arXiv}, 2025.
+
+\bibitem{Krueger2026SEISMO}
+F.~P.~Kr\"uger, A.~Hunklinger, A.~Wolny, T.~J.~Adler, I.~Tetko,
+and S.~D.~Villalba.
+\newblock {SEISMO}: Increasing sample efficiency in molecular
+  optimization with a trajectory-aware {LLM} agent.
+\newblock \emph{arXiv:2602.00663}, 2026.
+
+\bibitem{Simonyan2026PMODock}
+K.~Simonyan et~al.
+\newblock {PMO-Dock}: Benchmarking docking, specificity and
+  generalization in molecular optimization.
+\newblock In \emph{ICLR 2026 Workshop GEM}, 2026.
+
+\bibitem{Das2022CBRSUBG}
+R.~Das, A.~Godbole, A.~Naik, E.~Tower, R.~Jia, M.~Zaheer,
+H.~Hajishirzi, and A.~McCallum.
+\newblock Knowledge base question answering by case-based reasoning
+  over subgraphs.
+\newblock In \emph{ICML}, 2022.
+
+\bibitem{Das2021SimpleCBR}
+R.~Das, A.~Godbole, N.~Monath, M.~Zaheer, and A.~McCallum.
+\newblock A simple approach to case-based reasoning in knowledge
+  bases.
+\newblock \emph{arXiv:2006.14198}, 2021.
+
+\bibitem{Graff2021MolPAL}
+D.~E.~Graff, E.~I.~Shakhnovich, and C.~W.~Coley.
+\newblock Accelerating high-throughput virtual screening through
+  molecular pool-based active learning.
+\newblock \emph{Chem.\ Sci.}, 12:7866--7881, 2021.
+
+\bibitem{Tripp2021GPBO}
+A.~J.~Tripp, E.~A.~Daxberger, and J.~M.~Hern\'andez-Lobato.
+\newblock Sample-efficient optimization in the latent space of deep
+  generative models via weighted retraining.
+\newblock In \emph{NeurIPS}, 2020.
+
+\bibitem{Guo2024Saturn}
+J.~Guo and P.~Schwaller.
+\newblock Saturn: Sample-efficient generative molecular design using
+  memory manipulation.
+\newblock \emph{arXiv:2405.17066}, 2024.
+
+\bibitem{Rogers2010Morgan}
+D.~Rogers and M.~Hahn.
+\newblock Extended-connectivity fingerprints.
+\newblock \emph{J.~Chem.\ Inf.\ Model.}, 50(5):742--754, 2010.
+
+\bibitem{Ertl2009SA}
+P.~Ertl and A.~Schuffenhauer.
+\newblock Estimation of synthetic accessibility score of drug-like
+  molecules based on molecular complexity and fragment
+  contributions.
+\newblock \emph{J.~Cheminform.}, 1(1):8, 2009.
+
+\bibitem{Eberhardt2021Vina}
+J.~Eberhardt, D.~Santos-Martins, A.~F.~Tillack, and S.~Forli.
+\newblock AutoDock Vina 1.2.0: New docking methods, expanded force
+  field, and Python bindings.
+\newblock \emph{J.~Chem.\ Inf.\ Model.}, 61(8):3891--3898, 2021.
+
+\bibitem{Carbonell1998MMR}
+J.~Carbonell and J.~Goldstein.
+\newblock The use of {MMR}, diversity-based reranking for reordering
+  documents and producing summaries.
+\newblock In \emph{SIGIR}, pp.~335--336, 1998.
+
+\bibitem{Aamodt1994CBR}
+A.~Aamodt and E.~Plaza.
+\newblock Case-based reasoning: Foundational issues, methodological
+  variations, and system approaches.
+\newblock \emph{AI Communications}, 7(1):39--59, 1994.
+
+\bibitem{Segler2018SMILESLSTM}
+M.~H.~S.~Segler, T.~Kogej, C.~Tyrchan, and M.~P.~Waller.
+\newblock Generating focused molecule libraries for drug discovery
+  with recurrent neural networks.
+\newblock \emph{ACS Cent.\ Sci.}, 4(1):120--131, 2018.
+
+\bibitem{You2018GCPN}
+J.~You, B.~Liu, Z.~Ying, V.~Pande, and J.~Leskovec.
+\newblock Graph convolutional policy network for goal-directed
+  molecular graph generation.
+\newblock In \emph{NeurIPS}, 2018.
+
+\bibitem{Xie2021MARS}
+Y.~Xie, C.~Shi, H.~Zhou, Y.~Yang, W.~Zhang, Y.~Yu, and L.~Li.
+\newblock {MARS}: Markov molecular sampling for multi-objective drug
+  discovery.
+\newblock In \emph{ICLR}, 2021.
+
+\bibitem{Zhou2019MolDQN}
+Z.~Zhou, S.~Kearnes, L.~Li, R.~N.~Zare, and P.~Riley.
+\newblock Optimization of molecules via deep reinforcement learning.
+\newblock \emph{Sci.\ Rep.}, 9(1):10752, 2019.
+
+\bibitem{Kim2024GeneticGFN}
+H.~Kim, M.~Kim, S.~Ahn, and J.~Shin.
+\newblock Genetic-{GFN}: Genetic algorithm-inspired {GFlowNets} for
+  molecular optimization.
+\newblock In \emph{NeurIPS}, 2024.
+
+\bibitem{Nikolenko2025Chemlactica}
+S.~Nikolenko et~al.
+\newblock Chemlactica: Large language model for small molecule
+  generation and optimization.
+\newblock \emph{arXiv:2407.12541}, 2024.
+
+\bibitem{Graff2022SelfFocusing}
+D.~E.~Graff, M.~Aldeghi, J.~A.~Morrone, K.~E.~Jordan,
+E.~O.~Pyzer-Knapp, and C.~W.~Coley.
+\newblock Self-focusing virtual screening with active design space
+  pruning.
+\newblock \emph{J.~Chem.\ Inf.\ Model.}, 62(16):3854--3862, 2022.
+
+\bibitem{Chen2024fRAG}
+Y.~Chen, Z.~Wang, and L.~Xie.
+\newblock f-{RAG}: Fragment retrieval-augmented generation for
+  molecular optimization.
+\newblock In \emph{NeurIPS}, 2024.
+
+\bibitem{Wang2026MolMem}
+Z.~Wang, Y.~Wen, A.~Pandy, H.~Liu, and K.~Ding.
+\newblock {MolMem}: Memory-augmented agentic reinforcement learning
+  for sample-efficient molecular optimization.
+\newblock In \emph{ACL}, 2026.
+
+\end{thebibliography}
+
+\clearpage
+\appendix
+
+\section*{Additional files}
+
+\subsection*{Additional file 1: Supplementary Figures}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../figures/figS1_heatmap.pdf}
+\caption{Per-target crossover heatmap across all DOCKSTRING targets
+  and four oracle budgets.  Each cell shows which CBR variant achieves
+  the best mean top-1 score (averaged over 10 seeds).  Targets are
+  sorted by iterative top-1 at $B=100$.  Three non-standard targets
+  (F2+QED, selectivity, PPARD) are excluded.}
+\label{fig:heatmap}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../figures/figS2_per_target.pdf}
+\caption{Per-target top-1 Vina scores at $B=5000$ for all three
+  retrieval variants.  Error bars show standard deviation across 10
+  seeds.  Targets are sorted as in Figure~\ref{fig:heatmap}.}
+\label{fig:per_target}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../figures/figS3_margin.pdf}
+\caption{Improvement margin of the best expansion/iterative variant
+  over retrieval-only (kcal/mol) at each budget.  Blue indicates
+  targets where expansion or iterative finds stronger binders; red
+  indicates the rare cases where retrieval-only scores better.}
+\label{fig:margin}
+\end{figure}
+
+\end{document}

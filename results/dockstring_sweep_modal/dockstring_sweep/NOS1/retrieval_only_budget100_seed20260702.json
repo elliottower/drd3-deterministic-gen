@@ -1,0 +1,25 @@
+{
+  "summary": {
+    "spec": "retrieval_only",
+    "budget": 100,
+    "seed": 20260702,
+    "total_docked": 10,
+    "top100_mean": -6.58,
+    "top10_mean": -6.58,
+    "top1": -8.9,
+    "n_pass_filter": 10,
+    "timestamp": "2026-07-08 23:57:35"
+  },
+  "top100": {
+    "ClC=1C=CC(C=2N3N=C(N4N=CC(=C4)C)C=CC3=NN2)=CC1": -8.9,
+    "S(=O)(=O)(N(CC(=O)NCC1=CC=C(OC)C=C1)C=2C(OCC)=CC=CC2)C": -7.6,
+    "O1N(=O)=C2C(N3CCOCC3)CCC(N4CCOCC4)C2=N1": -7.1,
+    "S1C2=C(N=C1N)C(F)=C(F)C(F)=C2": -6.9,
+    "[N+]=1(C=CC=CC1)CCCCCCCCCC#CC#CCCCCCCCCC[N+]=2C=CC=CC2": -6.7,
+    "ClC12C=3C(C(Cl)(C1(Cl)Cl)C(Cl)=C2Cl)=C(O)NC3O": -6.5,
+    "O[C@@H](C(=O)C(O)C=O)[C@@H](O)C(O)O": -6.1,
+    "S(SC[C@@H](N)CC(C)C)C[C@@H](N)CC(C)C": -5.8,
+    "O=C1N(C=2N(C(=O)N(C(=O)C2N1C)C)C)C": -5.5,
+    "ClCCOP(OCCCl)(OCCCl)=O": -4.7
+  }
+}

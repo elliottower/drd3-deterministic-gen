@@ -1,0 +1,30 @@
+{
+  "title": "Generation vs. Retrieval in Molecular Docking: Zero-Parameter Baselines Match Learned Generators Across 67 Targets",
+  "upload_type": "software",
+  "description": "Zero-parameter fingerprint retrieval baselines that match or beat learned molecular generators at low oracle budgets on docking benchmarks. Three methods instantiate the CBR cycle (Retrieve, Reuse, Retain) using only Morgan fingerprints and Tanimoto similarity, establishing a nonparametric floor across 67 docking targets.",
+  "creators": [
+    {
+      "name": "Tower, Elliot",
+      "orcid": "0000-0001-7004-8884"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "molecular optimization",
+    "docking",
+    "retrieval",
+    "case-based reasoning",
+    "benchmarking",
+    "drug discovery",
+    "DOCKSTRING",
+    "TDC"
+  ],
+  "doi": "10.5281/zenodo.21281733",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/elliottower/drd3-deterministic-gen",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

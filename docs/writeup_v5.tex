@@ -1,0 +1,456 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\title{When Does Generation Beat Retrieval?\\
+  A Budget-Crossover Atlas for Molecular Docking Benchmarks}
+\author{Elliot Tower}
+\date{July 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Molecular generation benchmarks evaluate methods by their ability to
+propose high-affinity ligands under a fixed oracle budget.  We ask a
+direct question: at what budget does a learned generative method
+outperform a zero-parameter fingerprint retrieval baseline?
+We introduce SPEC-E, a deterministic nearest-neighbor retrieval method
+that selects diverse seeds from a molecular library, docks them, and
+expands from the best hits---using only Morgan fingerprints and
+Tanimoto similarity, with no learned parameters.
+Across the 58 docking targets in DOCKSTRING and the 9 targets in TDC,
+we map the \emph{budget-crossover point}: the oracle budget at which
+generative methods first surpass retrieval.
+At budget~100, SPEC-E+ achieves a mean docking score below
+$-8.0$~kcal/mol on 49 of 58~DOCKSTRING targets.  The multi-round
+variant outperforms single-round SPEC-E on 55 of 58~targets (average
+improvement $-0.42$~kcal/mol), confirming that iterative exploitation
+helps at low budgets.  At budget~500, the relationship reverses:
+SPEC-E's broader seed coverage (40 vs.\ 10 seeds) wins on 81\% of
+targets, revealing an exploration--exploitation crossover within
+retrieval itself.
+On TDC's DRD3 target, SPEC-E places first at 100 calls
+($-8.00$~kcal/mol vs SMILES-LSTM $-7.59$) and second at 500 calls
+($-9.75$ vs Graph-GA $-10.04$); at 5000 calls, Graph-GA reaches
+$-14.81$---past the best-in-data ceiling---confirming that generation
+produces novel molecules outside the library.
+These results extend Gao et al.'s finding~\cite{Gao2022PMO} that
+trivial baselines match learned methods under realistic budgets to
+docking-specific objectives and map the crossover \emph{per target}.
+We propose that docking benchmarks report a fingerprint-retrieval
+control alongside learned methods, as information retrieval benchmarks
+report BM25.
+All code and parameters were pre-registered under a commit SHA before
+any docking calls.
+\end{abstract}
+
+\section{Introduction}
+
+Molecular generation benchmarks evaluate computational methods by
+their ability to propose molecules with strong predicted binding
+affinity, subject to a fixed number of docking oracle
+calls~\cite{Huang2021TDC,GarciaOrtegon2022Dockstring}.  Leaderboard
+entries typically employ learned generative models, reinforcement
+learning, or genetic algorithms.
+
+Gao et al.~\cite{Gao2022PMO} demonstrated that under fixed oracle
+budgets, older methods (REINVENT, Graph-GA) consistently outperform
+newer ones, and that no method reliably solves molecular optimization
+within realistic call counts.  Their Practical Molecular Optimization
+(PMO) benchmark standardized evaluation using AUC over oracle calls on
+property-based objectives.  Thomas et al.~\cite{Thomas2023DockingGen}
+argued separately that generative models struggle at docking-based
+objectives.
+
+These findings raise a sharper question: \emph{how much of a docking
+benchmark's signal comes from the search library itself?}  If the
+molecular pool already contains strong binders, a retrieval method
+that efficiently covers the library should recover them without any
+learning.  The budget at which learned generation first surpasses this
+retrieval ceiling---the \emph{crossover point}---reveals what the
+benchmark actually measures at each budget level.
+
+We test this by building SPEC-E, a zero-parameter fingerprint
+nearest-neighbor retrieval method, and mapping its crossover against
+generative methods across 58 DOCKSTRING
+targets~\cite{GarciaOrtegon2022Dockstring} and 9 TDC docking targets.
+The result is a \emph{budget-crossover atlas}: a per-target map of
+where retrieval stops winning and generation earns its computational
+cost.
+
+\section{Related Work}
+
+\paragraph{Oracle-budget benchmarks.}
+The TDC docking benchmark evaluates methods at budgets of 100--5000
+calls against 9 receptor targets~\cite{Huang2021TDC}.  DOCKSTRING
+provides precomputed AutoDock Vina scores for ${\sim}260$K molecules
+across 58 targets, enabling rapid benchmarking without live
+docking~\cite{GarciaOrtegon2022Dockstring}.  PMO standardized
+evaluation of 25 methods under fixed budgets on property-based
+objectives, finding that simple methods
+dominate~\cite{Gao2022PMO}.
+
+\paragraph{Pool-based active learning.}
+MolPAL uses a learned surrogate model to prioritize which molecules
+from a fixed library to dock, operating at budgets of $10^4$--$10^6$
+calls---orders of magnitude above the regime we
+study~\cite{Graff2021MolPAL}.  SPEC-E occupies the ultra-low-budget
+regime where too few samples exist to train any surrogate.
+
+\paragraph{Retrieval vs.\ generation.}
+Whether generative models outperform database search has been debated
+for property-based objectives~\cite{Gao2022PMO}.  We extend this
+comparison to docking objectives and map the crossover budget
+\emph{per target}, enabling target-level solvability classification.
+
+\section{Method}
+
+\subsection{SPEC-E: fingerprint retrieval baseline}
+
+SPEC-E operates in two phases within a fixed oracle budget $B$:
+\begin{enumerate}
+  \item \textbf{Seed selection.}  Select $n_{\text{seed}}$ maximally
+    diverse molecules from the library via MaxMin diversity picking on
+    Morgan fingerprints (radius~2, 2048~bits,
+    ECFP4~\cite{Rogers2010Morgan}).  Filter through a med-chem gate
+    (PAINS + Lipinski + SA $\leq 6.0$~\cite{Ertl2009SA}).  Dock all
+    passing seeds.
+  \item \textbf{Neighbor expansion.}  Identify the top-5 seeds by
+    docking score.  Retrieve nearest neighbors by Tanimoto similarity.
+    Filter and dock until the budget is exhausted.
+\end{enumerate}
+
+All parameters are drawn from a pre-registered allocation table
+(Table~\ref{tab:allocation}).
+
+\begin{table}[h]
+\centering
+\caption{Pre-registered seed allocation by oracle budget.}
+\label{tab:allocation}
+\begin{tabular}{@{}rr@{}}
+\toprule
+Budget $B$ & Seeds $n_{\text{seed}}$ \\
+\midrule
+100  & 15  \\
+500  & 40  \\
+1000 & 60  \\
+5000 & 150 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{SPEC-E+: multi-round retrieval}
+
+SPEC-E+ extends SPEC-E with iterative refinement: after seeding with
+10 diverse molecules, it performs 3 rounds of expand-from-best.  Each
+round selects the top-3 molecules by score and retrieves their nearest
+filtered neighbors, splitting the remaining budget equally across
+rounds.  This variant was selected from 4 candidates on a structured
+synthetic oracle (scores correlated with fingerprint proximity to
+hidden binders) without exposure to any real docking data.  The
+synthetic oracle shares an inductive bias with the method (Tanimoto
+locality), so SPEC-E+ is evaluated as a pre-registered hypothesis
+that the multi-target sweep tests.
+
+\subsection{Pre-registration}
+
+All parameters---fingerprint type, seed allocations, filter
+thresholds, RNG seeds, and the retrieval algorithm---were committed
+under SHA \texttt{94989e0} (SPEC-E) and \texttt{bacc0ff} (SPEC-E+)
+before any real docking calls.  The pre-registration document,
+deviation log, and frozen code are available in the repository.
+
+\section{Experimental Setup}
+
+\paragraph{DOCKSTRING: 58-target precomputed atlas.}
+We run SPEC-E and SPEC-E+ against all 58 DOCKSTRING
+targets~\cite{GarciaOrtegon2022Dockstring} using precomputed AutoDock
+Vina scores over ${\sim}260$K molecules from ExCAPE-DB.  Budgets of
+100, 500, 1000, and 5000 calls are evaluated with 3 replicate seeds
+(20260707, 20260708, 20260709).  The oracle is a lookup table, so the
+entire sweep requires zero docking compute.
+
+\paragraph{TDC: 9-target live docking validation.}
+We validate against the 9 TDC docking targets using live AutoDock
+Vina~\cite{Eberhardt2021Vina} on ZINC~250K (249,455 molecules).  The
+DRD3 target (PDB: 3PBL) serves as the primary comparison against TDC
+leaderboard methods.
+
+\section{Results}
+
+\subsection{TDC DRD3: retrieval dominates at low budget}
+
+Table~\ref{tab:drd3} compares SPEC-E to TDC leaderboard methods on
+DRD3.  At 100 calls, SPEC-E places first ($-8.00$ vs SMILES-LSTM
+$-7.59$).  At 500 calls, Graph-GA overtakes it by $0.29$~kcal/mol.
+At 5000 calls, Graph-GA scores $-14.81$---far beyond the best-in-data
+ceiling of $-12.08$---producing novel molecules absent from
+ZINC~250K.
+
+\begin{table}[h]
+\centering
+\caption{SPEC-E vs.\ TDC DRD3 leaderboard.  Top-100 mean docking
+  score (kcal/mol, lower is better).  Best-in-data ($-12.08$) bounds
+  any retrieval method.}
+\label{tab:drd3}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Method & 100 calls & 500 calls & 5000 calls \\
+\midrule
+\textbf{SPEC-E (ours)} & $\mathbf{-8.002}$ & $-9.746$ & $-10.672$ \\
+Graph-GA & $-7.222$ & $\mathbf{-10.036}$ & $\mathbf{-14.810}$ \\
+SMILES-LSTM & $-7.594$ & $-9.419$ & --- \\
+GCPN & $3.860$ & $-8.119$ & --- \\
+MARS & $-5.928$ & $-7.278$ & --- \\
+MolDQN & $-5.178$ & $-6.357$ & --- \\
+\midrule
+Best-in-data & \multicolumn{3}{c}{$-12.080$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{DOCKSTRING DRD3: precomputed scores agree}
+
+On DRD3 specifically, DOCKSTRING's precomputed scores (ExCAPE-DB
+library) yield SPEC-E top-100 of $-8.46$ and SPEC-E+ of $-9.05$ at
+budget~100.  The TDC live-docking result on ZINC~250K ($-8.00$) falls
+within $0.46$~kcal/mol, confirming that precomputed benchmarks produce
+qualitatively consistent rankings despite different libraries.
+
+\subsection{58-target crossover atlas}
+
+Table~\ref{tab:atlas_budget100} summarizes retrieval performance at
+budget~100 across all 58 DOCKSTRING targets (full results in the
+supplementary heatmap).  SPEC-E+ achieves the strongest top-100 mean
+on targets with deep binding pockets, such as ABL1 ($-9.00$), PDE5A
+($-9.95$), and ACHE ($-9.68$).  Shallow or solvent-exposed targets
+such as BACE1 ($-7.30$), CASP3 ($-7.53$), and AR ($-7.54$) yield
+weaker scores, suggesting that the ExCAPE-DB library contains fewer
+potent binders for these targets.
+
+\paragraph{Exploration--exploitation crossover.}
+At budget~100, SPEC-E+ (10~seeds, 3 iterative expansion rounds) wins
+on 55 of 58~targets over SPEC-E (15~seeds, single expansion).
+At budget~500, the relationship reverses: SPEC-E (40~seeds) wins on
+81\% of targets because its broader initial coverage discovers more
+diverse hit neighborhoods.  This crossover demonstrates that the
+optimal retrieval strategy shifts with budget, paralleling the
+retrieval-to-generation crossover at higher budgets.
+
+\paragraph{Ceiling recovery.}
+The best-in-data ceiling (top-100 mean over all ${\sim}260$K
+molecules, no filter) ranges from $-10.56$ (BACE1) to $-14.36$
+(ACHE).  At budget~100, SPEC-E+ recovers $69.4\% \pm 1.8\%$ of the
+ceiling across all 58~targets (range 66--73\%).  At budget~500, this
+rises to $80.9\% \pm 2.1\%$ (range 77--86\%).  The narrow variance
+shows that the fraction of the library's potential recovered by
+retrieval is approximately constant across targets, independent of
+how ``easy'' a target is in absolute terms.
+
+\textcolor{red}{[TODO: Insert budget 1000/5000 results and full
+crossover heatmap figure once sweep completes.]}
+
+\subsection{Selectivity and multi-objective tasks}
+
+Retrieval methods face a harder test on composite objectives that
+combine multiple scoring criteria.
+
+\paragraph{Kinase selectivity.}
+On the JAK2-over-LCK selectivity objective (JAK2 docking score minus
+LCK docking score), SPEC-E+ achieves $-0.56 \pm 0.27$ versus SPEC-E's
+$-0.37 \pm 0.06$ at budget~100.  Negative values indicate molecules
+that dock more strongly to JAK2 than LCK; both methods find
+JAK2-selective molecules.
+
+\paragraph{Receptor subtype selectivity.}
+The DRD3-over-DRD2 selectivity task yields positive scores for both
+methods (SPEC-E $+0.22 \pm 0.04$, SPEC-E+ $+0.11 \pm 0.10$),
+indicating that neither retrieval approach finds DRD3-selective
+molecules at budget~100---the library's top binders tend to be
+promiscuous across dopamine receptor subtypes.
+
+\paragraph{Promiscuous PPAR binding.}
+On the promiscuous PPAR task (worst docking score across PPARA, PPARD,
+and PPARG), SPEC-E+ scores $-8.08 \pm 0.21$ versus SPEC-E's
+$-7.76 \pm 0.15$.  Retrieval successfully identifies molecules that
+bind all three PPAR subtypes, with SPEC-E+'s iterative refinement
+finding pan-subtype binders $0.33$~kcal/mol stronger on average.
+
+\paragraph{Docking + drug-likeness (F2 + QED).}
+On the F2 (thrombin) target with a QED penalty
+(score $= \text{dock}(F2) - 2 \cdot \text{QED}$), SPEC-E+ achieves
+$-9.85 \pm 0.09$ versus SPEC-E's $-9.35 \pm 0.32$.  SPEC-E+'s
+iterative refinement concentrates on drug-like neighbors of strong
+binders, yielding both tighter variance and stronger combined scores.
+This confirms that fingerprint retrieval handles simple
+multi-objective tasks at low budgets.
+
+\subsection{TDC 9-target validation}
+
+Table~\ref{tab:tdc9} shows SPEC-E and SPEC-E+ results on the 9 TDC
+docking targets using live AutoDock Vina on ZINC~250K.  SPEC-E+ wins
+on all 9 targets at budget~100, with improvements ranging from
+$-0.26$~kcal/mol (DRD3) to $-0.78$~kcal/mol (PPARG).  The average
+improvement of $-0.47$~kcal/mol matches the DOCKSTRING result
+($-0.42$), confirming that SPEC-E+'s iterative refinement transfers
+across libraries and docking setups.
+
+\begin{table}[h]
+\centering
+\caption{SPEC-E vs.\ SPEC-E+ on 9 TDC targets (live docking, ZINC~250K,
+  budget~100, mean of 3 seeds).  Top-100 mean docking score (kcal/mol).}
+\label{tab:tdc9}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Target & PDB & SPEC-E & SPEC-E+ & $\Delta$ \\
+\midrule
+CDK2  & 4UNN & $-7.31$ & $-7.85$ & $-0.54$ \\
+DRD2  & 3NY8 & $-8.07$ & $-8.53$ & $-0.46$ \\
+DRD3  & 3PBL & $-7.68$ & $-7.94$ & $-0.26$ \\
+EGFR  & 7L11 & $-6.23$ & $-6.59$ & $-0.35$ \\
+IGF1R & 1IEP & $-7.86$ & $-8.20$ & $-0.35$ \\
+JAK2  & 4RLU & $-8.18$ & $-8.55$ & $-0.37$ \\
+LCK   & 5MO4 & $-7.31$ & $-7.82$ & $-0.51$ \\
+PPARG & 3EML & $-7.87$ & $-8.65$ & $-0.78$ \\
+SRC   & 2RGP & $-7.51$ & $-8.08$ & $-0.57$ \\
+\midrule
+\multicolumn{2}{@{}l}{Average} & $-7.56$ & $-8.02$ & $-0.47$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Five of these targets (CDK2, DRD2, DRD3, EGFR, JAK2) also appear in
+DOCKSTRING.  The absolute scores differ between libraries (DOCKSTRING
+scores are $0.5$--$2.5$~kcal/mol stronger, reflecting ExCAPE-DB's
+larger and more diverse composition), but the rank ordering also
+differs: EGFR ranks last on ZINC~250K ($-6.59$) but second-best on
+ExCAPE-DB ($-9.13$).  Target solvability depends on library
+composition, supporting the atlas's per-target, per-library framing
+over single aggregate metrics.
+
+\section{Discussion}
+
+\subsection{Three regimes of molecular optimization}
+
+The crossover map reveals three regimes separated by oracle budget:
+\begin{enumerate}
+  \item \textbf{Heuristic retrieval} (budget $\lesssim$ a few hundred).
+    Too few oracle calls to train any model.  Fingerprint-guided
+    retrieval from a precomputed library dominates because it converts
+    all calls into exploitation.  SPEC-E operates here.
+  \item \textbf{Learned surrogate} (budget $\sim 10^3$--$10^5$).
+    Enough data to fit a surrogate model that guides pool-based
+    screening.  MolPAL~\cite{Graff2021MolPAL} operates here.
+  \item \textbf{Generative search} (budget $\gtrsim 10^3$--$10^4$).
+    Methods that propose molecules outside the library.  Graph-GA and
+    REINVENT operate here~\cite{Gao2022PMO}.
+\end{enumerate}
+
+The crossover between regimes~1 and~3 varies by target.  Targets
+where the library already contains strong binders have high crossover
+budgets; targets with poor library coverage have low ones.  Within
+regime~1 itself, the SPEC-E to SPEC-E+ crossover at budget~500
+illustrates a micro-scale version of the same tradeoff:
+focused exploitation wins when budget is scarce, but broader
+exploration overtakes it as budget grows---just as retrieval yields to
+generation at higher budgets.
+\textcolor{red}{[TODO: Add per-target crossover budget distribution
+once budget 1000/5000 sweep completes.]}
+
+\subsection{A retrieval control for docking benchmarks}
+
+These results suggest that docking benchmarks at low budgets primarily
+measure library coverage rather than generative capacity.  We propose
+that future benchmarks report a fingerprint-retrieval control
+alongside all learned methods, analogous to BM25 in information
+retrieval.  A method that cannot beat SPEC-E at a given budget has
+failed to demonstrate generative capability---it has underperformed a
+lookup table.
+
+Benchmarks could further separate retrieval from generation by
+requiring proposed molecules to differ structurally from the library
+(e.g., minimum Tanimoto distance to any library member), or by
+evaluating on targets where the library contains few strong binders.
+
+\subsection{Limitations}
+
+SPEC-E proposes only molecules already present in the search
+library---it cannot produce novel scaffolds.  The benchmark uses a
+single docking program (Vina) with fixed parameters; real drug
+discovery requires multi-objective optimization across binding,
+selectivity, ADMET, and synthesizability.  The DRD3-over-DRD2
+selectivity experiment shows that retrieval can fail on
+subtype-selectivity objectives even when it succeeds on raw affinity,
+because library compounds tend to be promiscuous across related
+receptors.  SPEC-E+ was selected on a synthetic oracle whose
+inductive bias (Tanimoto locality) structurally favors retrieval
+strategies; the multi-target sweep tests whether this advantage
+transfers.  The DOCKSTRING and TDC experiments use different molecular
+libraries (ExCAPE-DB vs ZINC~250K), so absolute scores are not
+directly comparable across the two setups.
+
+\section*{Reproducibility}
+
+Code, pre-registration, deviation log, and Dockerfile are available
+at \url{https://github.com/elliottower/drd3-deterministic-gen}.  All
+parameters were SHA-frozen before real experiments.
+
+\bibliographystyle{unsrt}
+\begin{thebibliography}{9}
+
+\bibitem{Huang2021TDC}
+K.~Huang, T.~Fu, W.~Gao, Y.~Zhao, Y.~Roohani, J.~Leskovec,
+C.~W. Coley, C.~Xiao, J.~Sun, and M.~Zitnik.
+\newblock Therapeutics Data Commons: Machine learning datasets and
+  tasks for drug discovery and development.
+\newblock In \emph{NeurIPS Datasets and Benchmarks}, 2021.
+
+\bibitem{GarciaOrtegon2022Dockstring}
+M.~Garc\'ia-Orteg\'on, G.~N. C.~Simm, A.~J. Tripp, J.~M.
+Hern\'andez-Lobato, A.~Bender, and S.~Bacallado.
+\newblock {DOCKSTRING}: Easy molecular docking yields better
+  benchmarks for ligand design.
+\newblock \emph{J.~Chem.\ Inf.\ Model.}, 62(15):3486--3502, 2022.
+
+\bibitem{Gao2022PMO}
+W.~Gao, T.~Fu, J.~Sun, and C.~W.~Coley.
+\newblock Sample efficiency matters: A benchmark for practical
+  molecular optimization.
+\newblock In \emph{NeurIPS}, 2022.
+
+\bibitem{Thomas2023DockingGen}
+M.~Thomas, A.~Bender, and C.~de~Graaf.
+\newblock Generative models should at least be able to design
+  molecules that dock well: A new benchmark for molecular design.
+\newblock \emph{arXiv:2308.05028}, 2023.
+
+\bibitem{Graff2021MolPAL}
+D.~E.~Graff, E.~I.~Shakhnovich, and C.~W.~Coley.
+\newblock Accelerating high-throughput virtual screening through
+  molecular pool-based active learning.
+\newblock \emph{Chem.\ Sci.}, 12:7866--7881, 2021.
+
+\bibitem{Rogers2010Morgan}
+D.~Rogers and M.~Hahn.
+\newblock Extended-connectivity fingerprints.
+\newblock \emph{J.~Chem.\ Inf.\ Model.}, 50(5):742--754, 2010.
+
+\bibitem{Ertl2009SA}
+P.~Ertl and A.~Schuffenhauer.
+\newblock Estimation of synthetic accessibility score of drug-like
+  molecules based on molecular complexity and fragment contributions.
+\newblock \emph{J.~Cheminform.}, 1(1):8, 2009.
+
+\bibitem{Eberhardt2021Vina}
+J.~Eberhardt, D.~Santos-Martins, A.~F. Tillack, and S.~Forli.
+\newblock AutoDock Vina 1.2.0: New docking methods, expanded force
+  field, and Python bindings.
+\newblock \emph{J.~Chem.\ Inf.\ Model.}, 61(8):3891--3898, 2021.
+
+\end{thebibliography}
+
+\end{document}

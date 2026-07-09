@@ -1,0 +1,344 @@
+[
+  {
+    "target": "ABL1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1811.7815716266632
+  },
+  {
+    "target": "ACHE",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1786.8796334266663
+  },
+  {
+    "target": "ADAM17",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1277.4185252189636
+  },
+  {
+    "target": "ADORA2A",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1809.1597712039948
+  },
+  {
+    "target": "ADRB1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1481.1100425720215
+  },
+  {
+    "target": "ADRB2",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1293.609457731247
+  },
+  {
+    "target": "AKT1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1284.5349016189575
+  },
+  {
+    "target": "AKT2",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1460.7832880020142
+  },
+  {
+    "target": "AR",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1688.2199816703796
+  },
+  {
+    "target": "BACE1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1860.921140909195
+  },
+  {
+    "target": "CA2",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1285.5428411960602
+  },
+  {
+    "target": "CASP3",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1233.3326132297516
+  },
+  {
+    "target": "CDK2",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1456.45880818367
+  },
+  {
+    "target": "CSF1R",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1987.040715932846
+  },
+  {
+    "target": "CYP2C9",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1264.4367456436157
+  },
+  {
+    "target": "CYP3A4",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1265.1719365119934
+  },
+  {
+    "target": "DHFR",
+    "total": 180,
+    "skipped": 28,
+    "elapsed": 1111.8315551280975
+  },
+  {
+    "target": "DPP4",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1622.8916957378387
+  },
+  {
+    "target": "DRD2",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1857.861825466156
+  },
+  {
+    "target": "DRD3",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1271.325122833252
+  },
+  {
+    "target": "EGFR",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1653.1191742420197
+  },
+  {
+    "target": "ESR1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1841.4795031547546
+  },
+  {
+    "target": "ESR2",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1190.9372642040253
+  },
+  {
+    "target": "F10",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1966.6777622699738
+  },
+  {
+    "target": "F2",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1656.562618970871
+  },
+  {
+    "target": "FGFR1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1227.6334693431854
+  },
+  {
+    "target": "GBA",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1952.2466566562653
+  },
+  {
+    "target": "HMGCR",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1272.5425579547882
+  },
+  {
+    "target": "HSD11B1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1648.9147741794586
+  },
+  {
+    "target": "HSP90AA1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1834.2745521068573
+  },
+  {
+    "target": "IGF1R",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1272.4470963478088
+  },
+  {
+    "target": "JAK2",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1251.4155576229095
+  },
+  {
+    "target": "KDR",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1620.9415233135223
+  },
+  {
+    "target": "KIT",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1873.1739847660065
+  },
+  {
+    "target": "LCK",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1252.5141270160675
+  },
+  {
+    "target": "MAOB",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1536.7034556865692
+  },
+  {
+    "target": "MAP2K1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1956.1972081661224
+  },
+  {
+    "target": "MAPK1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1814.8494703769684
+  },
+  {
+    "target": "MAPK14",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1254.946965456009
+  },
+  {
+    "target": "MAPKAPK2",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1626.1812160015106
+  },
+  {
+    "target": "MET",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1249.9856786727905
+  },
+  {
+    "target": "MMP13",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1676.009216785431
+  },
+  {
+    "target": "NOS1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1266.213262796402
+  },
+  {
+    "target": "NR3C1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1835.2081184387207
+  },
+  {
+    "target": "PARP1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1265.583697795868
+  },
+  {
+    "target": "PDE5A",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1846.1878843307495
+  },
+  {
+    "target": "PGR",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1730.593513727188
+  },
+  {
+    "target": "PLK1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1262.7707822322845
+  },
+  {
+    "target": "PPARA",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1849.0778305530548
+  },
+  {
+    "target": "PPARG",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1252.8011891841888
+  },
+  {
+    "target": "PTGS2",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1796.6547207832336
+  },
+  {
+    "target": "PTK2",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1235.424830198288
+  },
+  {
+    "target": "PTPN1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1773.5568132400513
+  },
+  {
+    "target": "REN",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1848.199149608612
+  },
+  {
+    "target": "ROCK1",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1283.4410631656647
+  },
+  {
+    "target": "SRC",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1845.847091436386
+  },
+  {
+    "target": "THRB",
+    "total": 180,
+    "skipped": 0,
+    "elapsed": 1587.5515429973602
+  }
+]

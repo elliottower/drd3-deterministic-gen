@@ -1,0 +1,36 @@
+{
+  "excape_db": {
+    "spec_e": {
+      "top100": -8.635666666666667,
+      "top10": -10.293333333333333,
+      "top1": -10.700000000000001,
+      "n_seeds": 3
+    },
+    "spec_e_plus": {
+      "top100": -9.092333333333332,
+      "top10": -10.776666666666666,
+      "top1": -11.566666666666668,
+      "n_seeds": 3
+    }
+  },
+  "zinc_250k": {
+    "spec_e_real": {
+      "top100": -8.00248,
+      "top10": -10.186600000000002,
+      "top1": -10.544
+    },
+    "spec_e_synth": {
+      "top100": -8.02689,
+      "top10": -10.164400000000002,
+      "top1": -10.812
+    }
+  },
+  "overlap": {
+    "excape_db_total": 260148,
+    "zinc_top100_count": 100,
+    "dockstring_top100_count": 298,
+    "top100_overlap": 0,
+    "zinc_in_excape": 0,
+    "ds_top100_in_zinc_results": 0
+  }
+}

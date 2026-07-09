@@ -16,3 +16,11 @@ pyscreener/
 *.pdbqt
 *.dlg
 docking_tmp/
+notes/
+.DS_Store
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk

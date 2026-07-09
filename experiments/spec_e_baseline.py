@@ -21,12 +21,20 @@ from geometry.fingerprints import morgan_fp_rdkit, bulk_tanimoto
 from index.build_index import build_fp_index, save_index, load_index
 
 
+_maxmin_cache: dict[tuple[int, int], list[int]] = {}
+
+
 def maxmin_diverse_pick(fps, k: int, seed: int) -> list[int]:
     """Deterministic MaxMin diversity pick from fingerprints."""
+    cache_key = (k, seed)
+    if cache_key in _maxmin_cache:
+        return _maxmin_cache[cache_key]
     rng = np.random.default_rng(seed)
     n = len(fps)
     if k >= n:
-        return list(range(n))
+        result = list(range(n))
+        _maxmin_cache[cache_key] = result
+        return result
     first = int(rng.integers(0, n))
     picked = [first]
     min_dists = np.ones(n, dtype=np.float32)
@@ -42,6 +50,7 @@ def maxmin_diverse_pick(fps, k: int, seed: int) -> list[int]:
         min_dists[picked] = -1.0
         next_idx = int(np.argmax(min_dists))
         picked.append(next_idx)
+    _maxmin_cache[cache_key] = picked
     return picked
 
 
